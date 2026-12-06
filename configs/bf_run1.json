@@ -1,6 +1,6 @@
 {
   "name": "bf_run1",
-  "manifest": "/home/nova/bassforge-runs/data_snapshot/manifest_train.jsonl",
+  "manifest": "/home/nova/bassforge-data/manifest_train.jsonl",
   "prompts": "data/prompts_eval.jsonl",
   "rank": 32, "alpha": 32, "lr": 0.0001, "warmup": 100, "steps": 4000, "batch": 8,
   "save_every": 500, "eval_every": 1000, "variants": 3, "pad_loss_weight": 0.2, "include": null, "seed": 1234,
