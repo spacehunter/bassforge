@@ -1,0 +1,33 @@
+<!doctype html><meta charset=utf-8><meta name=viewport content="width=device-width"><title>Bassforge pytest</title><style>body{background:#111;color:#ddd;font:13px ui-monospace,monospace;padding:12px}pre{white-space:pre-wrap}</style><h3>bassforge: uv run pytest -v</h3><pre>============================= test session starts ==============================
+platform linux -- Python 3.14.3, pytest-9.2.0, pluggy-1.7.0 -- /home/nova/harness-work/bassforge/task_fpduqzj43s/.venv/bin/python
+cachedir: .pytest_cache
+rootdir: /home/nova/harness-work/bassforge/task_fpduqzj43s
+configfile: pyproject.toml
+testpaths: tests
+collecting ... collected 22 items
+
+tests/test_kit_page.py::test_safe_stem PASSED                            [  4%]
+tests/test_kit_page.py::test_kit_build PASSED                            [  9%]
+tests/test_kit_page.py::test_kit_split_zip PASSED                        [ 13%]
+tests/test_kit_page.py::test_page_embed_and_files PASSED                 [ 18%]
+tests/test_tones.py::test_catalog_complete PASSED                        [ 22%]
+tests/test_tones.py::test_all_infra_labelled PASSED                      [ 27%]
+tests/test_tones.py::test_format_48k_24bit PASSED                        [ 31%]
+tests/test_tones.py::test_names_blackbox_safe PASSED                     [ 36%]
+tests/test_tones.py::test_true_peak_headroom PASSED                      [ 40%]
+tests/test_tones.py::test_no_dc PASSED                                   [ 45%]
+tests/test_tones.py::test_starts_and_ends_at_zero PASSED                 [ 50%]
+tests/test_tones.py::test_click_detector_catches_small_clicks PASSED     [ 54%]
+tests/test_tones.py::test_no_clicks_in_bass_material PASSED              [ 59%]
+tests/test_tones.py::test_sine_frequency_exact PASSED                    [ 63%]
+tests/test_tones.py::test_sine_lengths_and_whole_cycles PASSED           [ 68%]
+tests/test_tones.py::test_sustained_tones_have_loop_points PASSED        [ 72%]
+tests/test_tones.py::test_sweep_instantaneous_frequency PASSED           [ 77%]
+tests/test_tones.py::test_noise_rms_and_band PASSED                      [ 81%]
+tests/test_tones.py::test_bar_loops_sample_exact PASSED                  [ 86%]
+tests/test_tones.py::test_groove_pulses_on_the_beat PASSED               [ 90%]
+tests/test_tones.py::test_stereo_tests PASSED                            [ 95%]
+tests/test_tones.py::test_excursion_levels_rise_and_stay_safe PASSED     [100%]
+
+============================= 22 passed in 22.54s ==============================
+</pre>
