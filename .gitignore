@@ -221,3 +221,21 @@ __marimo__/
 
 # Streamlit
 .streamlit/secrets.toml
+
+# Bassforge: no audio, weights or generated output in git
+*.wav
+*.WAV
+*.flac
+*.mp3
+*.ogg
+*.opus
+*.aiff
+*.safetensors
+*.ckpt
+*.pt
+*.pth
+*.zip
+data/
+out/
+kits/
+pages/
