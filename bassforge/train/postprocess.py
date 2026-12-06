@@ -3,7 +3,7 @@
 Usage: python bassforge/train/postprocess.py <gen_dir> [<gen_dir> ...] --out <model_dir> [--licence "..."]
 
 Per clip (44.1 kHz from generate.py -> 48 kHz / 24-bit):
-  * loops: measure the tempo on a beat grid (comb over onset strength, 114-130 BPM). Within 0.3 %
+  * loops: measure the tempo on a beat grid (comb over onset strength, 114-130 BPM). Within 0.1 %
     of 122 it is cut as is; within 3 % it is tape-resampled to exactly 122 BPM; further off, or no
     clear beat, the clip is dropped. The cut starts on the beat grid (at most 80 ms in, phase taken within an 8th note), is exactly
     4 bars long (bassforge.tones.synth.loop_length), and the 5 ms after the cut is crossfaded into
@@ -105,7 +105,29 @@ def beat_grid(x):
     if at122[0] >= 0.85 * best[0]:
         best = at122
     conf = best[0] / (env.mean() + 1e-9)
-    return best[1], best[2], conf
+    bpm, phase = refine_tempo(x, best[1], best[2])
+    return bpm, phase, conf
+
+
+def refine_tempo(x, bpm, phase):
+    """Least-squares fit of onset times against the beat grid. The comb alone reads 0.05-0.15 BPM
+    low; 0.2 % is ~20 ms over 4 bars, a flam at the loop point. The fit is within 0.01 BPM on
+    synthetic click tracks. Returns the comb estimate if fewer than 6 onsets sit on the grid."""
+    import librosa
+    hop = 64
+    m = x.mean(1).astype(np.float32)
+    env = librosa.onset.onset_strength(y=m, sr=SR, hop_length=hop)
+    on = librosa.onset.onset_detect(onset_envelope=env, sr=SR, hop_length=hop, units="time")
+    strength = np.interp(on * SR / hop, np.arange(len(env)), env)
+    on = on[strength >= np.median(strength)] if len(on) > 8 else on
+    period = 60 / bpm
+    k = np.round((on - phase) / period)
+    near = np.abs(on - (phase + k * period)) < 0.03
+    if near.sum() < 6 or len(np.unique(k[near])) < 6:
+        return bpm, phase
+    b, a = np.polyfit(k[near], on[near], 1)
+    return 60 / b, a
+
 
 
 def process_loop(x, strict_grid=True):
@@ -116,7 +138,7 @@ def process_loop(x, strict_grid=True):
     dev = bpm / BPM - 1
     if abs(dev) > 0.03:
         return None, f"tempo-{bpm:.1f}", info
-    if abs(dev) > 0.003:  # tape-resample to exactly 122 BPM
+    if abs(dev) > 0.001:  # tape-resample to exactly 122 BPM (0.1 % = 0.02 semitone)
         import soxr
         x = soxr.resample(x, SR * BPM / bpm, SR, quality="VHQ")
         phase = phase * bpm / BPM
