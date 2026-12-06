@@ -84,6 +84,16 @@ def build_page(src: str | Path, out_html: str | Path, title: str | None = None,
             import os
             c["src"] = Path(os.path.relpath(base / c["file"], out_html.parent)).as_posix()
 
+    # A/B pairs: a BASE clip and the LoRA clip of the same name (minus "_BASE") in one section
+    twins: dict[tuple[str, str], list[dict]] = {}
+    for c in clips:
+        twins.setdefault((c["category"], re.sub(r"_BASE(?=_|$)", "", c["name"])), []).append(c)
+    for group in twins.values():
+        base = [c for c in group if c.get("variant", "").lower().startswith("base")]
+        other = [c for c in group if c not in base]
+        if len(base) == 1 and len(other) == 1:
+            base[0]["pair"], other[0]["pair"] = other[0]["id"], base[0]["id"]
+
     cats: dict[str, list[dict]] = {}
     for c in clips:
         cats.setdefault(c["category"], []).append(c)

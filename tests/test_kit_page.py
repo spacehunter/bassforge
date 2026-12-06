@@ -138,3 +138,7 @@ def test_model_sections_and_variants(tmp_path):
     assert [c["name"] for c in data["categories"]] == ["Extreme bass", "Clean bass"]
     assert sorted(secs["Extreme bass"]) == ["BASE (no LoRA)", "LoRA bf_run1 step4000"]
     assert "badge" in html and "variant:" in html
+    ext = {x["name"]: x for c in data["categories"] for x in c["clips"]}
+    lora, base = ext["Bass_Extreme_01"], ext["Bass_Extreme_01_BASE"]
+    assert lora["pair"] == base["id"] and base["pair"] == lora["id"] and "pair" not in ext["Bass_Clean_01"]
+    assert "Copy grades" in html and "pairCard" in html

@@ -57,6 +57,19 @@ dialog textarea{min-height:240px;font:12px ui-monospace,monospace}
 .toast{position:fixed;left:50%;bottom:20px;transform:translateX(-50%);background:#262a35;border:1px solid var(--line);
 padding:8px 14px;border-radius:10px;font-size:14px;opacity:0;transition:opacity .2s;pointer-events:none}
 .toast.on{opacity:1}
+.pair .ab{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:6px}
+.pair .col{min-width:0;background:#13151b;border:1px solid var(--line);border-radius:10px;padding:8px}
+.pair .cname{font:600 12px/1.25 ui-monospace,SFMono-Regular,Menlo,monospace;word-break:break-all;margin:2px 0 4px}
+.pair audio{height:36px}
+.pair .grade{gap:4px}.pair .grade button{padding:8px 0;font-size:12.5px;letter-spacing:-.01em}
+.pair .score{gap:3px}.pair .score button{min-width:0;padding:6px 0;font-size:14px}
+.abhead{font-weight:700;font-size:14px;color:#cfe0ff}
+.pref button{flex:1 1 0}
+.pref button.on{background:var(--acc);border-color:var(--acc);color:#04121f;font-weight:700}
+.card.g-pref{border-color:var(--acc)}
+.mem{color:#ffb27a}
+#gradesBox{margin:28px 0 12px}
+#gradesText{min-height:180px;font:12px ui-monospace,monospace}
 .hide{display:none!important}
 </style>
 </head>
@@ -76,15 +89,24 @@ padding:8px 14px;border-radius:10px;font-size:14px;opacity:0;transition:opacity 
 </div>
 <nav id="nav"></nav>
 <main id="main"></main>
-<dialog id="dlg"><p style="margin-top:0">Grades as JSON (also downloaded / copied when the browser allows it):</p>
-<textarea id="dlgText" readonly></textarea><div class="row"><button id="dlgCopy">Copy</button><button id="dlgClose" class="pri">Close</button></div></dialog>
+<section id="gradesBox"><h2>Your grades</h2>
+<p class="desc">Tap <b>Copy grades</b> and paste the text in the chat. If copying is blocked, long-press the box, Select all, Copy.</p>
+<button type="button" class="pri" id="copyGrades">Copy grades</button>
+<textarea id="gradesText" readonly></textarea></section>
+
 <div class="toast" id="toast"></div>
 __BLOBS__
 <script>
 const DATA = __DATA__;
 const KEY = "bassforge-grades:" + DATA.batch;
+// Storage that never throws: sandboxed viewers (iframe without allow-same-origin) block
+// localStorage, so grades then live in memory for the visit and are copied out from the box.
+const store = (() => {
+  try { const k = "__bf_t"; localStorage.setItem(k, "1"); localStorage.removeItem(k); return localStorage; }
+  catch (e) { return null; }
+})();
 let grades = {};
-try { grades = JSON.parse(localStorage.getItem(KEY) || "{}"); } catch (e) { grades = {}; }
+try { grades = JSON.parse((store && store.getItem(KEY)) || "{}") || {}; } catch (e) { grades = {}; }
 const $ = (s, el = document) => el.querySelector(s);
 const h = (tag, attrs = {}, ...kids) => {
   const el = document.createElement(tag);
@@ -96,19 +118,26 @@ const h = (tag, attrs = {}, ...kids) => {
   return el;
 };
 const all = DATA.categories.flatMap(c => c.clips);
-const save = () => { localStorage.setItem(KEY, JSON.stringify(grades)); progress(); };
+const byId = Object.fromEntries(all.map(c => [c.id, c]));
+const isBase = (c) => /^base/i.test(c.variant || "");
+const save = () => {
+  try { if (store) store.setItem(KEY, JSON.stringify(grades)); } catch (e) {}
+  progress(); refreshBox();
+};
 const toast = (t) => { const el = $("#toast"); el.textContent = t; el.classList.add("on"); setTimeout(() => el.classList.remove("on"), 1600); };
 const fmt = (s) => s >= 60 ? `${Math.floor(s / 60)}:${String(Math.round(s % 60)).padStart(2, "0")}` : `${(+s).toFixed(s < 10 ? 2 : 1)} s`;
+const gradedOf = (c) => { const g = grades[c.file] || {}; return !!(g.grade || g.score || g.pref); };
 
 function progress() {
-  const n = all.filter(c => grades[c.file] && (grades[c.file].grade || grades[c.file].score)).length;
+  const n = all.filter(gradedOf).length;
   const k = all.filter(c => (grades[c.file] || {}).grade === "keep").length;
-  $("#prog").innerHTML = `<b>${n}</b> / ${all.length} graded &middot; ${k} keep`;
+  $("#prog").innerHTML = `<b>${n}</b> / ${all.length} graded &middot; ${k} keep` + (store ? "" : " &middot; <span class=mem>not saved: copy before leaving</span>");
 }
 
 $("#title").textContent = DATA.title;
-$("#sub").textContent = `${all.length} clips · ${DATA.categories.length} categories · built ${DATA.created}` +
-  (DATA.audio === "embed" ? " · MP3 previews (the kit has the 48 kHz/24-bit WAVs)" : "");
+const nPairs = all.filter(c => c.pair && !isBase(c)).length;
+$("#sub").textContent = `${all.length} clips · ${DATA.categories.length} categories` + (nPairs ? ` · ${nPairs} LoRA|Base A/B pairs` : "") +
+  ` · built ${DATA.created}` + (DATA.audio === "embed" ? " · MP3 previews (the kit has the 48 kHz/24-bit WAVs)" : "");
 
 const players = [];
 let decoded = new Set();
@@ -121,91 +150,143 @@ function attachSrc(audio, clip) {
   for (let i = 0; i < bin.length; i++) arr[i] = bin.charCodeAt(i);
   audio.src = URL.createObjectURL(new Blob([arr], { type: "audio/mpeg" }));
 }
-const io = new IntersectionObserver((ents) => {
+const io = ("IntersectionObserver" in window) ? new IntersectionObserver((ents) => {
   for (const e of ents) if (e.isIntersecting) { attachSrc(e.target, e.target._clip); io.unobserve(e.target); }
-}, { rootMargin: "800px 0px" });
+}, { rootMargin: "800px 0px" }) : null;
+
+function player(clip) {
+  const audio = h("audio", { controls: "", preload: "none" });
+  audio._clip = clip;
+  audio.addEventListener("play", () => players.forEach(p => { if (p !== audio) p.pause(); }));
+  // a tap on play before the observer fired still works
+  audio.addEventListener("pointerdown", () => attachSrc(audio, clip), { once: true });
+  players.push(audio);
+  if (io) io.observe(audio); else attachSrc(audio, clip);
+  return audio;
+}
+
+// grade controls for one clip; repaint() keeps every button in sync with grades[]
+function controls(clip, card, compact) {
+  const g = grades[clip.file] || (grades[clip.file] = {});
+  const set = (k, v) => { g[k] = g[k] === v ? undefined : v; g.t = Date.now(); save(); paint(); };
+  const grade = h("div", { class: "row grade" }, ...["keep", "maybe", "reject"].map(v =>
+    h("button", { type: "button", "data-g": v, onclick: () => set("grade", v) }, v[0].toUpperCase() + v.slice(1))));
+  const score = h("div", { class: "row" }, h("span", { class: "lbl" }, "Ear score"),
+    h("div", { class: "score" }, ...[1, 2, 3, 4, 5].map(v =>
+      h("button", { type: "button", "data-s": v, onclick: () => set("score", v) }, String(v)))));
+  const box = h("div", { class: "ctl" }, grade, score);
+  const paint = () => {
+    box.querySelectorAll(".grade button").forEach(b => b.classList.toggle("on", b.dataset.g === g.grade));
+    box.querySelectorAll(".score button").forEach(b => b.classList.toggle("on", +b.dataset.s === g.score));
+    if (card) card.repaint();
+  };
+  box._paint = paint;
+  return box;
+}
+function noteBox(clip) {
+  const g = grades[clip.file] || (grades[clip.file] = {});
+  const note = h("textarea", { placeholder: "Note (what you hear, what to change)", rows: "2" });
+  note.value = g.note || "";
+  note.addEventListener("input", () => { g.note = note.value; g.t = Date.now(); save(); });
+  return note;
+}
+const badge = (clip) => clip.variant ? h("span", { class: "badge" + (isBase(clip) ? " base" : "") }, clip.variant) : "";
+const loopBox = (audios) => h("label", { class: "loop" },
+  h("input", { type: "checkbox", onchange: (e) => audios.forEach(a => { a.loop = e.target.checked; }) }), "Loop");
+
+function singleCard(clip) {
+  const card = h("div", { class: "card" });
+  card._files = [clip.file];
+  card.repaint = () => { const g = grades[clip.file] || {}; card.className = "card" + (g.grade ? " g-" + g.grade : ""); };
+  const audio = player(clip);
+  const ctl = controls(clip, card, false);
+  card.append(badge(clip), h("div", { class: "name" }, clip.name), h("div", { class: "desc" }, clip.desc || ""),
+    h("div", { class: "meta" }, `${fmt(clip.seconds)} · ${clip.source} · ${clip.licence}`),
+    audio, loopBox([audio]), ctl, noteBox(clip));
+  ctl._paint();
+  return card;
+}
+
+// LoRA and base on the same prompt + seed, side by side, plus "which is better"
+function pairCard(lora, base) {
+  const card = h("div", { class: "card pair" });
+  card._files = [lora.file, base.file];
+  const g = grades[lora.file] || (grades[lora.file] = {});
+  card.repaint = () => {
+    card.className = "card pair" + (g.pref ? " g-pref" : "");
+    card.querySelectorAll(".pref button").forEach(b => b.classList.toggle("on", b.dataset.p === g.pref));
+  };
+  const cols = [lora, base].map(c => {
+    const a = player(c);
+    const ctl = controls(c, card, true);
+    const col = h("div", { class: "col" }, badge(c), h("div", { class: "cname" }, c.name), a, ctl);
+    col._a = a; col._ctl = ctl;
+    return col;
+  });
+  const pref = h("div", { class: "row pref" }, h("span", { class: "lbl" }, "Which is better?"),
+    ...[["lora", "LoRA"], ["same", "Same"], ["base", "Base"]].map(([v, t]) =>
+      h("button", { type: "button", "data-p": v, onclick: () => { g.pref = g.pref === v ? undefined : v; g.t = Date.now(); save(); card.repaint(); } }, t)));
+  card.append(h("div", { class: "abhead" }, "A/B · same prompt and seed"), h("div", { class: "desc" }, lora.desc || ""),
+    h("div", { class: "meta" }, `${fmt(lora.seconds)} · ${lora.licence}`),
+    h("div", { class: "ab" }, ...cols), loopBox(cols.map(c => c._a)), pref, noteBox(lora));
+  cols.forEach(c => c._ctl._paint());
+  card.repaint();
+  return card;
+}
 
 for (const [ci, cat] of DATA.categories.entries()) {
   const id = "cat" + ci;
   $("#nav").append(h("a", { href: "#" + id }, `${cat.name} (${cat.clips.length})`));
   const sec = h("section", {}, h("h2", { id }, cat.name + " ", h("small", {}, `${cat.clips.length}`)));
   for (const clip of cat.clips) {
-    const g = grades[clip.file] || (grades[clip.file] = {});
-    const card = h("div", { class: "card" });
-    const paint = () => {
-      card.className = "card" + (g.grade ? " g-" + g.grade : "");
-      card.querySelectorAll(".grade button").forEach(b => b.classList.toggle("on", b.dataset.g === g.grade));
-      card.querySelectorAll(".score button").forEach(b => b.classList.toggle("on", +b.dataset.s === g.score));
-    };
-    const audio = h("audio", { controls: "", preload: "none" });
-    audio._clip = clip;
-    audio.addEventListener("play", () => { attachSrc(audio, clip); players.forEach(p => p !== audio && p.pause()); });
-    players.push(audio); io.observe(audio);
-    const loop = h("input", { type: "checkbox", onchange: (e) => { audio.loop = e.target.checked; } });
-    const grade = h("div", { class: "row grade" }, ...["keep", "maybe", "reject"].map(v =>
-      h("button", { "data-g": v, onclick: () => { g.grade = g.grade === v ? undefined : v; g.t = Date.now(); save(); paint(); } },
-        v[0].toUpperCase() + v.slice(1))));
-    const score = h("div", { class: "row" }, h("span", { class: "lbl" }, "Ear score"),
-      h("div", { class: "score" }, ...[1, 2, 3, 4, 5].map(v =>
-        h("button", { "data-s": v, onclick: () => { g.score = g.score === v ? undefined : v; g.t = Date.now(); save(); paint(); } }, String(v)))));
-    const note = h("textarea", { placeholder: "Note (what you hear, what to change)", rows: "2" });
-    note.value = g.note || "";
-    note.addEventListener("input", () => { g.note = note.value; g.t = Date.now(); save(); });
-    card.append(
-      ...(clip.variant ? [h("span", { class: "badge" + (/^base/i.test(clip.variant) ? " base" : "") }, clip.variant)] : []),
-      h("div", { class: "name" }, clip.name),
-      h("div", { class: "desc" }, clip.desc || ""),
-      h("div", { class: "meta" }, `${fmt(clip.seconds)} · ${clip.source} · ${clip.licence}`),
-      audio,
-      h("label", { class: "loop" }, loop, "Loop"),
-      grade, score, note);
-    card._file = clip.file;
-    paint();
-    sec.append(card);
+    if (clip.pair && byId[clip.pair]) {
+      if (isBase(clip)) continue;  // drawn inside its LoRA twin's card
+      sec.append(pairCard(clip, byId[clip.pair]));
+    } else sec.append(singleCard(clip));
   }
   $("#main").append(sec);
 }
-progress();
 
 $("#only").addEventListener("click", (e) => {
   const on = e.currentTarget.getAttribute("aria-pressed") !== "true";
   e.currentTarget.setAttribute("aria-pressed", on);
   e.currentTarget.classList.toggle("pri", on);
   document.querySelectorAll(".card").forEach(c => {
-    const g = grades[c._file] || {};
-    c.classList.toggle("hide", on && !!(g.grade || g.score));
+    c.classList.toggle("hide", on && c._files.every(f => gradedOf({ file: f })));
   });
 });
 
 function exportJson() {
-  const out = {
-    batch: DATA.batch, title: DATA.title, exported: new Date().toISOString(),
-    graded: 0, total: all.length,
-    grades: all.map(c => {
-      const g = grades[c.file] || {};
-      return { file: c.file, category: c.category, source: c.source, variant: c.variant || "", grade: g.grade || null,
-               score: g.score || null, note: g.note || "" };
-    }),
-  };
-  out.graded = out.grades.filter(g => g.grade || g.score).length;
-  return JSON.stringify(out, null, 1);
+  const rows = all.filter(gradedOf).map(c => {
+    const g = grades[c.file] || {};
+    const r = { file: c.file, category: c.category, variant: c.variant || c.source, grade: g.grade || null, score: g.score || null };
+    if (g.pref) r.better = g.pref;
+    if (g.note) r.note = g.note;
+    return r;
+  });
+  return JSON.stringify({ batch: DATA.batch, exported: new Date().toISOString(), graded: rows.length,
+                          total: all.length, grades: rows }, null, 1);
 }
-$("#export").addEventListener("click", async () => {
-  const txt = exportJson();
+function refreshBox() { const t = $("#gradesText"); if (t) t.value = exportJson(); }
+async function copyGrades() {
+  const t = $("#gradesText"); t.value = exportJson();
+  let ok = false;
+  try { await navigator.clipboard.writeText(t.value); ok = true; } catch (e) {}
+  if (!ok) { t.focus(); t.select(); t.setSelectionRange(0, t.value.length); try { ok = document.execCommand("copy"); } catch (e) {} }
+  toast(ok ? "Grades copied: paste them in the chat" : "Text selected: long-press it and tap Copy");
+}
+$("#export").addEventListener("click", () => {
+  refreshBox();
   try {
-    const a = h("a", { href: URL.createObjectURL(new Blob([txt], { type: "application/json" })),
+    const a = h("a", { href: URL.createObjectURL(new Blob([exportJson()], { type: "application/json" })),
                        download: `grades_${DATA.batch}.json` });
     document.body.append(a); a.click(); a.remove();
   } catch (e) {}
-  try { await navigator.clipboard.writeText(txt); toast("Copied to clipboard"); } catch (e) {}
-  $("#dlgText").value = txt; $("#dlg").showModal();
+  $("#gradesBox").scrollIntoView({ behavior: "smooth", block: "start" });
+  copyGrades();
 });
-$("#dlgCopy").addEventListener("click", async () => {
-  const t = $("#dlgText"); t.select();
-  try { await navigator.clipboard.writeText(t.value); } catch (e) { document.execCommand("copy"); }
-  toast("Copied");
-});
-$("#dlgClose").addEventListener("click", () => $("#dlg").close());
+$("#copyGrades").addEventListener("click", copyGrades);
+progress(); refreshBox();
 </script>
 </body>
 </html>
