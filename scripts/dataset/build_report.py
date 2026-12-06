@@ -58,7 +58,15 @@ def main():
     ap.add_argument("out")
     ap.add_argument("--per-cat", type=int, default=3)
     ap.add_argument("--seed", type=int, default=5)
+    ap.add_argument("--focus", default="", help="re-grade page: cat[:n],cat[:n] (only these categories)")
+    ap.add_argument("--round", type=int, default=1)
+    ap.add_argument("--intro", default="", help="HTML shown at the top of a --focus page")
+    ap.add_argument("--before", default="", help="old report HTML: id1,id2@path plays those clips as 'before'")
     a = ap.parse_args()
+    focus = {}
+    for part in filter(None, a.focus.split(",")):
+        c, _, n = part.partition(":")
+        focus[c] = int(n or a.per_cat)
     stats = json.load(open(REPO / "data" / "dataset_stats.json"))
     segs = [json.loads(line) for line in open(DATA / "manifest_train.jsonl")]
     manifest = {}
@@ -83,6 +91,9 @@ def main():
 
     cards = []
     for cat in sorted(by):
+        if focus and cat not in focus:
+            continue
+        want = focus.get(cat, a.per_cat)
         pool = by[cat]
         # prefer variety: different sources/packs
         rng.shuffle(pool)
@@ -92,10 +103,10 @@ def main():
                 continue
             seen.add(s["pack"])
             pick.append(s)
-            if len(pick) == a.per_cat:
+            if len(pick) == want:
                 break
         for s in pool:  # categories with few packs: fill up with other clips
-            if len(pick) >= a.per_cat:
+            if len(pick) >= want:
                 break
             if s not in pick:
                 pick.append(s)
@@ -107,11 +118,31 @@ def main():
                 f"<audio controls preload='none' src='data:audio/mpeg;base64,{mp3_b64(s['path'])}'></audio>"
                 f"<div class='src'>{s['seconds']} s · {e(src.get('licence', ''))} · "
                 f"<a href='{e(src.get('source_url', '').split(' ')[0])}'>{e(src.get('author', ''))}</a></div>"
-                f"<div class='g'><button data-g='good'>Good</button><button data-g='ok'>OK</button>"
-                f"<button data-g='bad'>Bad</button></div></div>")
+                + "<div class='g'>" + "".join(
+                    f"<label class='{g}'><input type='radio' name='g_{e(s['id'])}' value='{g}'>"
+                    f"<span>{t}</span></label>" for g, t in (("good", "Good"), ("ok", "OK"), ("bad", "Bad")))
+                + "</div></div>")
         cards.append(f"<h3>{e(cat)}</h3>" + "".join(clips))
 
+    before = ""
+    if a.before:
+        import re
+        ids, _, path = a.before.partition("@")
+        old = Path(path).read_text()
+        items = []
+        for cid in ids.split(","):
+            m = re.search(r"data-id='" + re.escape(cid) + r"'><div class='cap'>([^<]*)</div>\s*<audio[^>]*src='([^']+)'", old)
+            if m:
+                items.append(f"<div class='clip'><div class='cap'>BEFORE · {m.group(1)}</div>"
+                             f"<audio controls preload='none' src='{m.group(2)}'></audio></div>")
+        if items:
+            before = "<h3>Before (round 1, graded Bad)</h3>" + "".join(items)
     rej = ", ".join(f"{k} {v}" for k, v in stats["rejects"].items())
+    if focus:
+        n_clips = sum(len(c.split("class='clip'")) - 1 for c in cards)
+        page_title = f"Bassforge training data: round {a.round} re-grade"
+        top = f"<h1>{page_title}</h1><div class='box'>{a.intro}</div>"
+        tables = ""
     page = f"""<!doctype html><html><head><meta charset='utf-8'>
 <meta name='viewport' content='width=device-width,initial-scale=1'>
 <title>Bassforge: base model + training data</title>
@@ -125,22 +156,35 @@ td,th{{border-bottom:1px solid #2a2d35;padding:6px;vertical-align:top;text-align
 .clip{{background:#181b22;border-radius:10px;padding:10px;margin:8px 0}}
 .cap{{font-size:13px;color:#cfd3dc;margin-bottom:6px}} .src{{font-size:12px;color:#8a8f9c;margin-top:4px}}
 audio{{width:100%}} a{{color:#9fd3ff}}
-.g button{{margin:6px 6px 0 0;padding:8px 14px;border-radius:8px;border:1px solid #3a3f4b;background:#22262f;color:#e8e8ea;font-size:14px}}
-.g button.on{{background:#2f6fde;border-color:#2f6fde}}
-#copy{{padding:10px 16px;border-radius:8px;border:0;background:#2f6fde;color:#fff;font-size:15px}}
+.g{{display:flex;gap:8px;margin-top:8px}}
+.g label{{flex:1;max-width:120px;cursor:pointer;position:relative}}
+.g input{{position:absolute;opacity:0;width:1px;height:1px}}
+.g span{{display:block;text-align:center;padding:11px 0;border-radius:8px;border:1px solid #3a3f4b;background:#22262f;color:#e8e8ea;font-size:15px;user-select:none}}
+.g .good input:checked+span{{background:#1f8a4c;border-color:#1f8a4c}}
+.g .ok input:checked+span{{background:#b58a12;border-color:#b58a12}}
+.g .bad input:checked+span{{background:#c0392b;border-color:#c0392b}}
+.g input:focus-visible+span{{outline:2px solid #9fd3ff}}
+#bar{{position:sticky;top:0;z-index:5;background:#0f1115ee;padding:8px 0;border-bottom:1px solid #2a2d35;font-size:14px}}
+#copy{{padding:10px 16px;border-radius:8px;border:0;background:#2f6fde;color:#fff;font-size:15px;cursor:pointer}}
+#out{{width:100%;height:150px;background:#181b22;color:#e8e8ea;border:1px solid #3a3f4b;border-radius:8px;font:12px monospace;margin-top:8px}}
 </style></head><body>
-<h1>Bassforge: base model and training data</h1>
+{top if focus else ""}{"" if focus else """<h1>Bassforge: base model and training data</h1>
 <div class='box'><b>Verdict.</b> Base model: <b>Stable Audio Open 1.0</b> (commercial use and fine-tuning allowed;
 free under US$1M revenue after a free registration). Training set: <b>{stats['sources_kept']} licence-safe sources →
 {stats['segments']} clips, {stats['hours']} h</b> in {len(stats['per_category'])} categories. Licences used: CC0 and CC-BY only
 ({e(', '.join(f'{k} {v}' for k, v in stats['per_licence_sources'].items()))} sources); no NC/ND/unknown. Phase 2 vocals: ACE-Step 1.5 (MIT).
-<br><br><b>One licence step for Joe:</b> register (free) at stability.ai/community-license before publishing or selling output.</div>
+<br><br><b>One licence step for Joe:</b> register (free) at stability.ai/community-license before publishing or selling output.</div>"""}
 
+<div id='bar'>Graded <b id='n'>0</b> / <span id='tot'>0</span> clips · tap Good / OK / Bad under each clip · <a href='#out'>your grades</a></div>
 <h2>Listen: what the model will learn from</h2>
-<p>{a.per_cat} random training clips per category (24-bit WAV in training; MP3 here for the phone). Grade them, then Copy grades.</p>
+<p>Random training clips per category (24-bit WAV in training; MP3 here for the phone). Grade them, then Copy grades.</p>
 {''.join(cards)}
-<p><button id='copy'>Copy grades</button> <span id='msg'></span></p>
+{before}
+<h3>Your grades</h3>
+<p><button id='copy' type='button'>Copy grades</button> <span id='msg'></span></p>
+<textarea id='out' readonly placeholder='Grades appear here as you tap Good / OK / Bad. Copy them, or select this text, and paste it into the task chat.'></textarea>
 
+<div{" hidden" if focus else ""}>
 <h2>Dataset per category</h2>
 <table><tr><th>Category</th><th>Clips</th><th>Sources</th><th>Minutes</th><th>At 122 BPM</th><th>Synthetic</th><th>Licences (sources)</th></tr>{cat_rows}</table>
 <p>Total {stats['segments']} clips, {stats['hours']} hours. Rejected sources: {e(rej) or 'none'}.
@@ -149,15 +193,36 @@ free under US$1M revenue after a free registration). Training set: <b>{stats['so
 <h2>Base model licence verdicts</h2>
 <table><tr><th>Model</th><th>Licence</th><th>Commercial</th><th>Fine-tune</th><th>Verdict</th><th>Notes</th></tr>{rows}</table>
 <p style='font-size:12px;color:#8a8f9c'>Licence texts read on Hugging Face / GitHub on 2026-12-06. Not legal advice.</p>
+</div>
 <script>
-const K='bassforge-data-grades';const G=JSON.parse(localStorage.getItem(K)||'{{}}');
-document.querySelectorAll('.clip').forEach(c=>{{const id=c.dataset.id;
- c.querySelectorAll('button').forEach(b=>{{if(G[id]===b.dataset.g)b.classList.add('on');
-  b.onclick=()=>{{G[id]=b.dataset.g;localStorage.setItem(K,JSON.stringify(G));
-   c.querySelectorAll('button').forEach(x=>x.classList.toggle('on',x===b));}};}});}});
-document.getElementById('copy').onclick=()=>{{const t=Object.entries(G).map(([k,v])=>k+': '+v).join('\\n')||'no grades yet';
- navigator.clipboard.writeText(t).then(()=>document.getElementById('msg').textContent='Copied '+Object.keys(G).length+' grades',
- ()=>{{prompt('Copy these grades',t)}});}};
+(function(){{
+ var K='bassforge-data-grades-r{a.round}', G={{}}, store=null;
+ try {{ store=window.localStorage; G=JSON.parse(store.getItem(K)||'{{}}'); }} catch(err) {{ store=null; G={{}}; }}
+ var clips=[].slice.call(document.querySelectorAll('.clip'));
+ document.getElementById('tot').textContent=clips.length;
+ function render(){{
+  var lines=[], n=0;
+  clips.forEach(function(c){{ var id=c.dataset.id, cap=c.querySelector('.cap').textContent;
+   if(G[id]){{ n++; lines.push(G[id].toUpperCase()+'  '+id+'  ('+cap+')'); }} }});
+  document.getElementById('n').textContent=n;
+  document.getElementById('out').value=lines.length?('Bassforge training-data grades round {a.round} ('+n+'/'+clips.length+')\\n'+lines.join('\\n')):'';
+  if(store){{ try{{ store.setItem(K, JSON.stringify(G)); }}catch(err){{}} }}
+ }}
+ clips.forEach(function(c){{ var id=c.dataset.id;
+  c.querySelectorAll('input').forEach(function(r){{
+   if(G[id]===r.value) r.checked=true;
+   r.addEventListener('change', function(){{ if(r.checked){{ G[id]=r.value; render(); }} }});
+  }}); }});
+ document.getElementById('copy').addEventListener('click', function(){{
+  var t=document.getElementById('out'), msg=document.getElementById('msg');
+  if(!t.value){{ msg.textContent='No grades yet'; return; }}
+  function fallback(){{ t.focus(); t.select(); var ok=false; try{{ ok=document.execCommand('copy'); }}catch(err){{}}
+   msg.textContent = ok ? 'Copied' : 'Selected: press copy, then paste in the chat'; }}
+  try {{ navigator.clipboard.writeText(t.value).then(function(){{ msg.textContent='Copied'; }}, fallback); }}
+  catch(err) {{ fallback(); }}
+ }});
+ render();
+}})();
 </script></body></html>"""
     Path(a.out).write_text(page)
     print(a.out, round(len(page) / 2**20, 2), "MB")

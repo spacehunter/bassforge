@@ -40,6 +40,15 @@ def main():
     repo.mkdir(parents=True, exist_ok=True)
 
     items = sources.fsl10k() + sources.edm_hse() + sources.syn_se1() + sources.synth()
+    # Joe's ear grades: a recorded source graded "bad" is left out. Synth grades are feedback on the
+    # generator (it is re-rendered), so they don't exclude a source id.
+    bad = set()
+    gpath = repo / "grades.csv"
+    if gpath.exists():
+        bad = {r["source_id"] for r in csv.DictReader(open(gpath))
+               if r["grade"] == "bad" and not r["source_id"].startswith("syn_")}
+    graded_out = [i for i in items if i["source_id"] in bad]
+    items = [i for i in items if i["source_id"] not in bad]
     print(Counter(i["source"] for i in items), flush=True)
     if OUT.exists():
         for p in OUT.rglob("*.wav"):
@@ -57,6 +66,10 @@ def main():
             if n % 200 == 0:
                 print(f"{n}/{len(items)} kept_segments={len(segs)}", flush=True)
 
+    for i in graded_out:
+        recs.append({**i, "sha256": curate.sha256(i["path"]), "status": "rejected:graded_bad_by_ear",
+                     "segments": 0, "caption_example": ""})
+        rejects["graded_bad_by_ear"] += 1
     recs.sort(key=lambda r: (r["source"], r["source_id"]))
     segs.sort(key=lambda s: (s["category"], s["id"]))
     with open(DATA / "manifest_train.jsonl", "w") as f:
