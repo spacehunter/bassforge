@@ -11,7 +11,12 @@ mkdir -p "$OUT"
 cd "$(dirname "$0")/../.."
 $PY bassforge/train/generate.py --prompts data/prompts_kit.jsonl --lora "$LORA" --out "$OUT/gen/lora"
 $PY bassforge/train/generate.py --prompts data/prompts_kit.jsonl --base-only --out "$OUT/gen/base"
+# one retry round for clips rejected for missing low end ("sub-heavy" + new seed)
 rm -rf "$OUT/model" "$OUT/review"
+$PY bassforge/train/postprocess.py "$OUT/gen/lora" --out "$OUT/model" > "$OUT/postprocess_pass1.log"
+$PY -m bassforge.train.kit_prompts --retry data/prompts_kit.jsonl "$OUT/model/rejects.json" 1 > "$OUT/retry1.jsonl"
+$PY bassforge/train/generate.py --prompts "$OUT/retry1.jsonl" --lora "$LORA" --out "$OUT/gen/lora"
+rm -rf "$OUT/model"
 $PY bassforge/train/postprocess.py "$OUT/gen/lora" --out "$OUT/model" | tee "$OUT/postprocess_lora.log"
 $PY bassforge/train/postprocess.py "$OUT/gen/lora" "$OUT/gen/base" --out "$OUT/review" > "$OUT/postprocess_review.log"
 [ -d "$TONES" ] || uv run bassforge tones --out "$TONES" -q
