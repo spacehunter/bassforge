@@ -110,9 +110,14 @@ and the product page <https://1010music.com/product/blackbox>.
 
 One self-contained, phone-friendly HTML page per batch: a loud-material / infrasonic warning,
 category sections and chips, an inline player per clip (with a Loop toggle; starting one stops
-the others), Keep / Maybe / Reject, a 1-5 ear score and a note, all saved in `localStorage` per
-batch. **Export JSON** downloads `grades_<batch>.json`, copies it and shows it in a box (for
-iOS). `--audio embed` puts 128 kbps MP3 previews (ffmpeg) inside the page, so a single file
+the others), Keep / Maybe / Reject, a 1-5 ear score and a note, saved in `localStorage` per
+batch. A BASE clip and the LoRA clip of the same name (same prompt and seed) share one card,
+side by side, with a "Which is better? LoRA / Same / Base" choice. **Export JSON** fills the
+"Your grades" box at the bottom, copies it and downloads `grades_<batch>.json` where allowed.
+In sandboxed viewers (an iframe without `allow-same-origin`, like the harness report viewer)
+storage, clipboard and downloads are blocked: grades then live in memory for the visit (the bar
+says "not saved"), and **Copy grades** selects the box text and copies it with `execCommand`.
+Tested in Chromium inside `<iframe sandbox="allow-scripts">`. `--audio embed` puts 128 kbps MP3 previews (ffmpeg) inside the page, so a single file
 works as an attachment and offline on a phone; `--audio files` points at the WAVs next to the
 page; `auto` (default) embeds when the page stays under `--max-mb` (24). The test-tone page is
 18 MB with every clip embedded.
