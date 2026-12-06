@@ -1,16 +1,16 @@
 {
-  "built": "2026-12-06T10:21:06",
+  "built": "2026-12-06T10:56:19",
   "sources_total": 2098,
-  "sources_kept": 1804,
-  "segments": 2073,
-  "hours": 3.43,
+  "sources_kept": 1803,
+  "segments": 2072,
+  "hours": 3.428,
   "rejects": {
     "groove_not_percussive": 163,
     "bass_without_low_end": 54,
     "clipping": 45,
     "pad_too_percussive": 25,
     "loop_shorter_than_a_bar": 4,
-    "graded_bad_by_ear": 2,
+    "graded_bad_by_ear": 3,
     "lossy_lowpass_16k": 1
   },
   "per_category": {
@@ -98,24 +98,24 @@
       "synthetic_share": 0.0
     },
     "sub_hit": {
-      "segments": 160,
-      "sources": 160,
-      "minutes": 9.6,
+      "segments": 159,
+      "sources": 159,
+      "minutes": 9.5,
       "at_122_bpm": 0,
-      "with_key": 160,
+      "with_key": 159,
       "licences": {
-        "CC0-1.0": 160
+        "CC0-1.0": 159
       },
       "synthetic_share": 1.0
     }
   },
   "per_licence_sources": {
-    "CC0-1.0": 843,
+    "CC0-1.0": 842,
     "CC-BY-3.0": 421,
     "CC-BY-4.0": 540
   },
   "per_source": {
-    "bassforge_synth": 510,
+    "bassforge_synth": 509,
     "fsl10k": 754,
     "waivops_edm_hse": 300,
     "waivops_syn_se1": 240

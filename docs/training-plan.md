@@ -86,10 +86,10 @@ Per category (from `data/dataset_stats.json`; clips are training segments, sourc
 | bass_sweep | 155 | 147 | 13.3 | 4 | 80 | 90 % | CC0-1.0 145, CC-BY-3.0 2 |
 | bassline | 422 | 317 | 53.5 | 223 | 70 | 0 % | CC0-1.0 141, CC-BY-3.0 176 |
 | deep_house_groove | 671 | 603 | 87.1 | 554 | 0 | 0 % | CC0-1.0 132, CC-BY-3.0 171, CC-BY-4.0 300 |
-| sub_hit | 160 | 160 | 9.6 | 0 | 160 | 100 % | CC0-1.0 160 |
-| **total** | **2073** | **1804** | **205.8** (3.43 h) | | | | |
+| sub_hit | 159 | 159 | 9.5 | 0 | 159 | 100 % | CC0-1.0 159 |
+| **total** | **2072** | **1803** | **205.7** (3.428 h) | | | | |
 
-Rejected sources after download: groove_not_percussive 163, bass_without_low_end 54, clipping 45, pad_too_percussive 25, loop_shorter_than_a_bar 4, graded_bad_by_ear 2, lossy_lowpass_16k 1.
+Rejected sources after download: groove_not_percussive 163, bass_without_low_end 54, clipping 45, pad_too_percussive 25, loop_shorter_than_a_bar 4, graded_bad_by_ear 3, lossy_lowpass_16k 1.
 
 Quality gates (`bassforge/dataset/analysis.py`, `curate.py`): reject < 44.1 kHz, 8-bit / ADPCM, clipping (> 0.1 % of
 samples in runs of 3+ at full scale), silence, MP3-style 16 kHz brick-wall, and audio that contradicts its tags
@@ -106,8 +106,9 @@ synth clips carry their exact note.
 Ear grades: `data/grades.csv` holds Joe's Good / OK / Bad per listened clip. A recorded source graded Bad is left
 out of the build (`graded_bad_by_ear`); grades on procedural clips are feedback on the generator. Round 1
 (24 clips): 5 Good, 13 OK, 6 Bad. All 3 sub hits were Bad: they were near-pure sine and cut off while still loud. The
-generator was rebuilt (kick transient, saturation that lasts through the tail, tails that decay to silence), and
-the new version is waiting for Joe's round 2 grades.
+generator was rebuilt (kick transient, saturation that lasts through the tail, tails that decay to silence). Round 2
+(13 clips from the rebuilt generators): 6 Good, 6 OK, 1 Bad; sub hits went from 0 Good / 3 Bad to 4 Good / 3 OK /
+1 Bad (out of 8). The one Bad clip (`syn_808_038`) is excluded. Dataset signed off for training on 2026-12-06.
 
 Synthetic share: `sub_hit`, `bass_pressure`, and about 90 % of `bass_drop` / `bass_sweep` are Bassforge's own
 procedural clips, because no CC0 recordings of those exist in the sources. Watch for the LoRA copying their timbre;
