@@ -18,4 +18,5 @@ $PY bassforge/train/postprocess.py "$OUT/gen/lora" "$OUT/gen/base" --out "$OUT/r
 uv run bassforge kit --tones "$TONES" --model "$OUT/model" --out "$OUT/kits" --name "Bassforge_$BATCH" --split-mb 22
 uv run bassforge kit --model "$OUT/review" --out "$OUT/review_kit" --name "${BATCH}_Review"
 uv run bassforge page "$OUT/review_kit/${BATCH}_Review" --audio embed --title "Bassforge $BATCH: LoRA vs base" \
+    --order "Deep house grooves,Deep house basslines,Bass drops,Sub hits,Extreme bass,Powerful bass,Pressure bass,Clean bass,Bass sweeps,Atmospheric bass,Low-frequency content" \
     --out "$OUT/${BATCH}_grading.html"

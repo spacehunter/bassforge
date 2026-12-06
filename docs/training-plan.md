@@ -1,7 +1,7 @@
 # Bassforge training plan
 
-Status (2026-12-06): base model chosen, licence-safe dataset built on the Spark, nothing trained yet.
-Training runs in a later task, once the GPU is free (see "Run it" at the end).
+Status (2026-12-06): bf_run1 trained (4000 steps); Batch01 (124 LoRA clips + 20 base A/B clips) is out for grading by ear.
+See section 8 for the run and what is weak.
 
 ## 1. Base model: Stable Audio Open 1.0
 
@@ -183,3 +183,27 @@ python bassforge/train/train_lora.py --config configs/bf_run1.json   # train_lor
 
 Then render the eval prompts per checkpoint next to the base model (same prompt and seed) and put them on a phone A/B
 page with grade buttons. Joe judges by ear; no quality claims from metrics.
+
+## 8. bf_run1 (trained 2026-12-06)
+
+- Code: `bassforge/train/` (port of Nova Blaster's `sfxlib.py` / `train_lora.py` with the section 2 changes),
+  config `configs/bf_run1.json` exactly as section 6, except checkpoints every 500 steps and eval renders every 1000.
+- Data: a snapshot of `~/bassforge-data` taken after the round-1 rebuild (2,073 clips) in
+  `~/bassforge-runs/data_snapshot/`, so a later dataset rebuild can't break a run mid-cache (one did).
+- Run: 4000 steps, batch 8, 1.6-2.5 s/step alongside the Qwen vLLM server (shared GPU), peak 4.5 GB; latent caching
+  (3 variants x 2,073 clips) took 38 min. Loss EMA 0.60 -> ~0.53 by step 500, then flat (normal for v-objective
+  with random timesteps; says nothing about how it sounds). Checkpoints: `~/bassforge-runs/bf_run1/lora_step*.safetensors`.
+- Batch01 used step 4000 (the last; no ear-based pick was possible before Joe grades). Steps 1000-3500 are kept.
+- Generation: `data/prompts_kit.jsonl`, 11 sections x 12 (+4 for atmos, sweeps, low-freq), 100 steps, cfg 7; 20 of the
+  prompts also on the base model (same prompt and seed) for grooves, basslines, drops, sub hits and extreme bass.
+- Automatic checks (`postprocess.py`, broken clips only): 144 rendered, 32 rejected for no low end; one retry with
+  "sub-heavy" and a new seed fixed grooves, basslines and sweeps but not atmos pads or the low-frequency "rumble" prompt.
+  Kept: 12 per section, 8 for atmospheric bass and low-frequency content. Every kept loop measured 122.0 +- 0.05 BPM
+  before the exact 4-bar cut (onset-regression tempo, within 0.01 BPM on click tracks).
+
+What is weak (from the data, before Joe listens):
+- Atmospheric bass: 63 % of the training pads have almost nothing below 120 Hz, so most renders have no bass.
+- Low-frequency "rumble" and riser prompts: 62 % of the training risers lack low end; only the sustained-drone prompt works.
+- Pressure / extreme / powerful / clean bass are trained on 100 procedural notes; expect them to sound alike.
+Next round: drop or re-filter bass-less pads and risers from the dataset (or caption them without "bass"), add real
+recorded pressure-bass material, then retrain; pick the checkpoint from Joe's grades.

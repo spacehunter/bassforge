@@ -33,8 +33,7 @@ from bassforge.tones.synth import loop_length  # noqa: E402
 
 SR = 48000
 BPM = 122.0
-LICENCE = ("Generated with Stable Audio Open 1.0 (Stability AI Community License) + Bassforge LoRA "
-           "trained on CC0/CC-BY clips (data/manifest.csv, data/CREDITS.md); output owned by the user")
+LICENCE = "Stable Audio Open 1.0 (Stability AI Community License) + Bassforge LoRA on CC0/CC-BY data"
 KEY_ABBR = {"minor": "m", "major": ""}
 SECTION_NAMES = {"grooves": "DH_Groove", "basslines": "DH_Bassline", "atmos": "DH_Atmos", "drops": "Drop",
                  "sweeps": "Swp", "pressure": "Bass_Pressure", "extreme": "Bass_Extreme",

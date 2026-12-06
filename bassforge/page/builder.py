@@ -60,7 +60,8 @@ def _mp3(path: Path, kbps: int = MP3_KBPS) -> bytes:
 
 
 def build_page(src: str | Path, out_html: str | Path, title: str | None = None,
-               audio: str = "auto", max_mb: float = 24.0, kbps: int = MP3_KBPS) -> dict:
+               audio: str = "auto", max_mb: float = 24.0, kbps: int = MP3_KBPS,
+               order: list[str] | None = None) -> dict:
     src = Path(src).resolve()
     out_html = Path(out_html).resolve()
     out_html.parent.mkdir(parents=True, exist_ok=True)
@@ -86,6 +87,9 @@ def build_page(src: str | Path, out_html: str | Path, title: str | None = None,
     cats: dict[str, list[dict]] = {}
     for c in clips:
         cats.setdefault(c["category"], []).append(c)
+    if order:  # listed sections first, in the given order; the rest keep their order
+        rank = {name: i for i, name in enumerate(order)}
+        cats = dict(sorted(cats.items(), key=lambda kv: rank.get(kv[0], len(rank))))
 
     data = {"batch": batch, "title": title, "audio": audio,
             "created": datetime.now(timezone.utc).strftime("%Y-%m-%d %H:%M UTC"),

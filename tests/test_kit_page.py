@@ -133,5 +133,8 @@ def test_model_sections_and_variants(tmp_path):
     data = json.loads(re.search(r"const DATA = (.*?);\n", html).group(1))
     secs = {c["name"]: [x["variant"] for x in c["clips"]] for c in data["categories"]}
     assert sorted(secs) == ["Clean bass", "Extreme bass"]
+    build_page(root, tmp_path / "o.html", audio="files", order=["Extreme bass"])
+    data = json.loads(re.search(r"const DATA = (.*?);\n", (tmp_path / "o.html").read_text()).group(1))
+    assert [c["name"] for c in data["categories"]] == ["Extreme bass", "Clean bass"]
     assert sorted(secs["Extreme bass"]) == ["BASE (no LoRA)", "LoRA bf_run1 step4000"]
     assert "badge" in html and "variant:" in html
