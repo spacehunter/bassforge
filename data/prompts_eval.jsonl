@@ -1,0 +1,28 @@
+{"id": "deep_house_groove_0", "category": "deep_house_groove", "prompt": "drum groove, kick, closed hat, open hat, clap, shuffled, warm, 4 bars, 122 BPM, deep house loop", "seconds": 7.87, "seed": 36623, "cfg": 7.0}
+{"id": "deep_house_groove_1", "category": "deep_house_groove", "prompt": "drum groove, kick, closed hat, open hat, clap, dark, minimal, 4 bars, 122 BPM, deep house loop", "seconds": 7.87, "seed": 88016, "cfg": 7.0}
+{"id": "deep_house_groove_2", "category": "deep_house_groove", "prompt": "drum groove, kick, closed hat, open hat, clap, punchy, warm, 4 bars, 122 BPM, deep house loop", "seconds": 7.87, "seed": 248314, "cfg": 7.0}
+{"id": "deep_house_groove_3", "category": "deep_house_groove", "prompt": "drum groove, kick, closed hat, open hat, clap, groovy, crisp, 4 bars, 122 BPM, deep house loop", "seconds": 7.87, "seed": 827089, "cfg": 7.0}
+{"id": "bassline_0", "category": "bassline", "prompt": "bassline loop, acid, gritty, 4 bars, 122 BPM, key of D minor, deep house loop", "seconds": 7.87, "seed": 155771, "cfg": 7.0}
+{"id": "bassline_1", "category": "bassline", "prompt": "bassline loop, clean, round, punchy, 4 bars, 122 BPM, key of A minor, deep house loop", "seconds": 7.87, "seed": 748065, "cfg": 7.0}
+{"id": "bassline_2", "category": "bassline", "prompt": "bassline loop, sub-heavy, dark, dense, 4 bars, 122 BPM, key of A minor, deep house loop", "seconds": 7.87, "seed": 527522, "cfg": 7.0}
+{"id": "bassline_3", "category": "bassline", "prompt": "bassline loop, deep, warm, mono, 4 bars, 122 BPM, key of C minor, deep house loop", "seconds": 7.87, "seed": 67699, "cfg": 7.0}
+{"id": "atmos_bass_0", "category": "atmos_bass", "prompt": "atmospheric pad with bass, warm, wide stereo, 4 bars, 122 BPM, key of A minor, deep house loop", "seconds": 7.87, "seed": 707922, "cfg": 7.0}
+{"id": "atmos_bass_1", "category": "atmos_bass", "prompt": "atmospheric pad with bass, dark, deep, 4 bars, 122 BPM, key of A minor, deep house loop", "seconds": 7.87, "seed": 607129, "cfg": 7.0}
+{"id": "atmos_bass_2", "category": "atmos_bass", "prompt": "atmospheric pad with bass, dub, chords, wide stereo, 4 bars, 122 BPM, key of A minor, deep house loop", "seconds": 7.87, "seed": 864427, "cfg": 7.0}
+{"id": "sub_hit_0", "category": "sub_hit", "prompt": "sub bass hit, sub hit, deep, low frequency, powerful, boom, tuned to F1, bass one-shot", "seconds": 2.5, "seed": 687323, "cfg": 7.0}
+{"id": "sub_hit_1", "category": "sub_hit", "prompt": "sub bass hit, sub hit, deep, low frequency, clean, long tail, tuned to A1, bass one-shot", "seconds": 2.5, "seed": 919135, "cfg": 7.0}
+{"id": "sub_hit_2", "category": "sub_hit", "prompt": "808 bass hit, sub bass, tuned, distorted, punchy, tuned to D2, bass one-shot", "seconds": 2.5, "seed": 20238, "cfg": 7.0}
+{"id": "sub_hit_3", "category": "sub_hit", "prompt": "808 bass hit, sub bass, tuned, powerful, boom, tuned to E1, bass one-shot", "seconds": 2.5, "seed": 6062, "cfg": 7.0}
+{"id": "bass_oneshot_0", "category": "bass_oneshot", "prompt": "analog bass one-shot, sub-heavy, dark, tuned to A1, bass one-shot", "seconds": 1.0, "seed": 689287, "cfg": 7.0}
+{"id": "bass_oneshot_1", "category": "bass_oneshot", "prompt": "analog bass one-shot, deep, dark, punchy, tuned to F1, bass one-shot", "seconds": 1.0, "seed": 56807, "cfg": 7.0}
+{"id": "bass_oneshot_2", "category": "bass_oneshot", "prompt": "analog bass one-shot, warm, wide stereo, tuned to C2, bass one-shot", "seconds": 1.0, "seed": 520704, "cfg": 7.0}
+{"id": "bass_drop_0", "category": "bass_drop", "prompt": "bass drop, sub drop, falling pitch, deep, impact, gritty, bass fx", "seconds": 4.0, "seed": 151253, "cfg": 7.0}
+{"id": "bass_drop_1", "category": "bass_drop", "prompt": "bass drop, sub drop, falling pitch, deep, clean sub, dark, bass fx", "seconds": 4.0, "seed": 808432, "cfg": 7.0}
+{"id": "bass_drop_2", "category": "bass_drop", "prompt": "bass drop, sub drop, falling pitch, deep, impact, clean sub, bass fx", "seconds": 4.0, "seed": 148089, "cfg": 7.0}
+{"id": "bass_sweep_0", "category": "bass_sweep", "prompt": "riser, build up, rising pitch, sub rumble, tension, bass fx", "seconds": 6.0, "seed": 694563, "cfg": 7.0}
+{"id": "bass_sweep_1", "category": "bass_sweep", "prompt": "bass sweep, filter sweep, rising, analog saw, warm, bass fx", "seconds": 6.0, "seed": 284868, "cfg": 7.0}
+{"id": "bass_sweep_2", "category": "bass_sweep", "prompt": "bass sweep, filter sweep, falling, analog saw, warm, bass fx", "seconds": 6.0, "seed": 888763, "cfg": 7.0}
+{"id": "bass_sweep_3", "category": "bass_sweep", "prompt": "riser, build up, rising pitch, sub rumble, tension, bass fx", "seconds": 6.0, "seed": 43058, "cfg": 7.0}
+{"id": "bass_pressure_0", "category": "bass_pressure", "prompt": "sustained pressure bass, reese bass, pressure, wide, growling, tuned to A1, bass one-shot", "seconds": 4.0, "seed": 358307, "cfg": 7.0}
+{"id": "bass_pressure_1", "category": "bass_pressure", "prompt": "sustained pressure bass, clean sub bass, pure, deep, round, tuned to A1, bass one-shot", "seconds": 4.0, "seed": 499054, "cfg": 7.0}
+{"id": "bass_pressure_2", "category": "bass_pressure", "prompt": "sustained pressure bass, pressure bass, powerful, saturated, dense, tuned to A1, bass one-shot", "seconds": 4.0, "seed": 912459, "cfg": 7.0}

@@ -1,0 +1,122 @@
+{
+  "built": "2026-12-06T09:53:49",
+  "sources_total": 2098,
+  "sources_kept": 1806,
+  "segments": 2076,
+  "hours": 3.366,
+  "rejects": {
+    "groove_not_percussive": 163,
+    "bass_without_low_end": 54,
+    "clipping": 45,
+    "pad_too_percussive": 25,
+    "loop_shorter_than_a_bar": 4,
+    "lossy_lowpass_16k": 1
+  },
+  "per_category": {
+    "atmos_bass": {
+      "segments": 201,
+      "sources": 118,
+      "minutes": 26.1,
+      "at_122_bpm": 147,
+      "with_key": 90,
+      "licences": {
+        "CC0-1.0": 51,
+        "CC-BY-3.0": 67
+      },
+      "synthetic_share": 0.0
+    },
+    "bass_drop": {
+      "segments": 124,
+      "sources": 119,
+      "minutes": 7.6,
+      "at_122_bpm": 6,
+      "with_key": 0,
+      "licences": {
+        "CC0-1.0": 114,
+        "CC-BY-3.0": 5
+      },
+      "synthetic_share": 0.89
+    },
+    "bass_oneshot": {
+      "segments": 240,
+      "sources": 240,
+      "minutes": 1.9,
+      "at_122_bpm": 0,
+      "with_key": 240,
+      "licences": {
+        "CC-BY-4.0": 240
+      },
+      "synthetic_share": 0.0
+    },
+    "bass_pressure": {
+      "segments": 100,
+      "sources": 100,
+      "minutes": 6.7,
+      "at_122_bpm": 0,
+      "with_key": 100,
+      "licences": {
+        "CC0-1.0": 100
+      },
+      "synthetic_share": 1.0
+    },
+    "bass_sweep": {
+      "segments": 155,
+      "sources": 147,
+      "minutes": 13.3,
+      "at_122_bpm": 4,
+      "with_key": 80,
+      "licences": {
+        "CC0-1.0": 145,
+        "CC-BY-3.0": 2
+      },
+      "synthetic_share": 0.9
+    },
+    "bassline": {
+      "segments": 423,
+      "sources": 318,
+      "minutes": 53.6,
+      "at_122_bpm": 224,
+      "with_key": 70,
+      "licences": {
+        "CC0-1.0": 141,
+        "CC-BY-3.0": 177
+      },
+      "synthetic_share": 0.0
+    },
+    "deep_house_groove": {
+      "segments": 673,
+      "sources": 604,
+      "minutes": 87.4,
+      "at_122_bpm": 556,
+      "with_key": 0,
+      "licences": {
+        "CC0-1.0": 133,
+        "CC-BY-3.0": 171,
+        "CC-BY-4.0": 300
+      },
+      "synthetic_share": 0.0
+    },
+    "sub_hit": {
+      "segments": 160,
+      "sources": 160,
+      "minutes": 5.4,
+      "at_122_bpm": 0,
+      "with_key": 160,
+      "licences": {
+        "CC0-1.0": 160
+      },
+      "synthetic_share": 1.0
+    }
+  },
+  "per_licence_sources": {
+    "CC0-1.0": 844,
+    "CC-BY-3.0": 422,
+    "CC-BY-4.0": 540
+  },
+  "per_source": {
+    "bassforge_synth": 510,
+    "fsl10k": 756,
+    "waivops_edm_hse": 300,
+    "waivops_syn_se1": 240
+  }
+}
