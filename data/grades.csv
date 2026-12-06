@@ -1,0 +1,25 @@
+clip_id,source_id,category,grade,graded_on,round,note
+fs265205_122bpm,fs265205,atmos_bass,ok,2026-12-06,1,
+fs353239_122bpm,fs353239,atmos_bass,ok,2026-12-06,1,
+fs451315_122bpm,fs451315,atmos_bass,ok,2026-12-06,1,
+syn_drop_055,syn_drop_055,bass_drop,ok,2026-12-06,1,synth generator v1 (rebuilt after this round)
+fs166183_0_122bpm,fs166183,bass_drop,ok,2026-12-06,1,
+fs198581_0_122bpm,fs198581,bass_drop,ok,2026-12-06,1,
+se1_syn_se1_preset_20_03_D2,se1_syn_se1_preset_20_03_D2,bass_oneshot,good,2026-12-06,1,
+se1_syn_se1_preset_26_01_C2,se1_syn_se1_preset_26_01_C2,bass_oneshot,ok,2026-12-06,1,
+se1_syn_se1_preset_05_06_F2,se1_syn_se1_preset_05_06_F2,bass_oneshot,ok,2026-12-06,1,
+syn_pressure_074,syn_pressure_074,bass_pressure,ok,2026-12-06,1,synth generator v1 (rebuilt after this round)
+syn_pressure_075,syn_pressure_075,bass_pressure,good,2026-12-06,1,synth generator v1 (rebuilt after this round)
+syn_pressure_068,syn_pressure_068,bass_pressure,bad,2026-12-06,1,synth generator v1 (rebuilt after this round)
+syn_riser_056,syn_riser_056,bass_sweep,ok,2026-12-06,1,synth generator v1 (rebuilt after this round)
+syn_sweep_024,syn_sweep_024,bass_sweep,good,2026-12-06,1,synth generator v1 (rebuilt after this round)
+fs182118_0_130bpm,fs182118,bass_sweep,ok,2026-12-06,1,
+fs183638_122bpm,fs183638,bassline,bad,2026-12-06,1,
+fs239076_110bpm,fs239076,bassline,good,2026-12-06,1,
+fs434965_1_122bpm,fs434965,bassline,ok,2026-12-06,1,
+hse_120bpm_hse_drm_id_001_1642_122bpm,hse_120bpm_hse_drm_id_001_1642,deep_house_groove,ok,2026-12-06,1,
+fs85264_1_122bpm,fs85264,deep_house_groove,bad,2026-12-06,1,
+fs30196_130bpm,fs30196,deep_house_groove,ok,2026-12-06,1,
+syn_808_081,syn_808_081,sub_hit,bad,2026-12-06,1,synth generator v1 (rebuilt after this round)
+syn_sub_hit_031,syn_sub_hit_031,sub_hit,bad,2026-12-06,1,synth generator v1 (rebuilt after this round)
+syn_sub_hit_068,syn_sub_hit_068,sub_hit,bad,2026-12-06,1,synth generator v1 (rebuilt after this round)

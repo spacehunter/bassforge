@@ -6,7 +6,7 @@ The Bassforge LoRA was trained on these CC-BY works (plus CC0 works and Bassforg
 - **24thelement** (CC-BY-3.0): https://freesound.org/people/24thelement/sounds/328287/
 - **@realdavidfloat**, 9 clips from https://zenodo.org/records/3967852, CC-BY-3.0
 - **aishabag23** (CC-BY-3.0): https://freesound.org/people/aishabag23/sounds/192571/, https://freesound.org/people/aishabag23/sounds/192572/
-- **AlienXXX**, 12 clips from https://zenodo.org/records/3967852, CC-BY-3.0
+- **AlienXXX**, 11 clips from https://zenodo.org/records/3967852, CC-BY-3.0
 - **Anoesj** (CC-BY-3.0): https://freesound.org/people/Anoesj/sounds/345551/, https://freesound.org/people/Anoesj/sounds/345552/, https://freesound.org/people/Anoesj/sounds/345553/, https://freesound.org/people/Anoesj/sounds/345554/, https://freesound.org/people/Anoesj/sounds/345555/
 - **asciiface** (CC-BY-3.0): https://freesound.org/people/asciiface/sounds/411627/
 - **beatbed** (CC-BY-3.0): https://freesound.org/people/beatbed/sounds/15833/
