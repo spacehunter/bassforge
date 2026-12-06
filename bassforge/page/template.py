@@ -35,6 +35,9 @@ h2 small{color:var(--dim);font-weight:400}
 .card.g-keep{border-color:var(--keep)}.card.g-maybe{border-color:var(--maybe)}.card.g-reject{border-color:var(--rej);opacity:.75}
 .name{font:600 15px/1.3 ui-monospace,SFMono-Regular,Menlo,monospace;word-break:break-all}
 .desc{color:var(--dim);font-size:13px;margin:4px 0 8px}
+.badge{display:inline-block;font:700 11px/1 system-ui,sans-serif;letter-spacing:.04em;padding:4px 7px;border-radius:6px;
+margin:0 0 6px;background:#2b3a55;color:#cfe0ff}
+.badge.base{background:#5a3b16;color:#ffe2b8}
 .meta{color:var(--dim);font-size:12px;margin-top:-4px;margin-bottom:8px}
 audio{width:100%;height:40px;margin:2px 0 6px}
 .row{display:flex;gap:6px;align-items:center;flex-wrap:wrap;margin-top:6px}
@@ -149,6 +152,7 @@ for (const [ci, cat] of DATA.categories.entries()) {
     note.value = g.note || "";
     note.addEventListener("input", () => { g.note = note.value; g.t = Date.now(); save(); });
     card.append(
+      ...(clip.variant ? [h("span", { class: "badge" + (/^base/i.test(clip.variant) ? " base" : "") }, clip.variant)] : []),
       h("div", { class: "name" }, clip.name),
       h("div", { class: "desc" }, clip.desc || ""),
       h("div", { class: "meta" }, `${fmt(clip.seconds)} · ${clip.source} · ${clip.licence}`),
@@ -179,7 +183,7 @@ function exportJson() {
     graded: 0, total: all.length,
     grades: all.map(c => {
       const g = grades[c.file] || {};
-      return { file: c.file, category: c.category, source: c.source, grade: g.grade || null,
+      return { file: c.file, category: c.category, source: c.source, variant: c.variant || "", grade: g.grade || null,
                score: g.score || null, note: g.note || "" };
     }),
   };

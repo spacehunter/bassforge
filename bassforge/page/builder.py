@@ -31,9 +31,11 @@ def _load_clips(src: Path) -> tuple[Path, list[dict]]:
     if (src / "manifest.csv").exists():
         with (src / "manifest.csv").open(newline="") as fh:
             rows = list(csv.DictReader(fh))
-        return src, [{"file": r["file"], "category": r["category"], "source": r["source"],
-                      "licence": r["licence"], "seconds": float(r["seconds"]),
-                      "desc": r.get("description", "")} for r in rows]
+        # a "section" column (model clips) splits a kit folder into finer page sections
+        return src, [{"file": r["file"], "category": r.get("section") or r["category"],
+                      "source": r["source"], "licence": r["licence"], "seconds": float(r["seconds"]),
+                      "desc": r.get("description", ""), "variant": r.get("variant", "")}
+                     for r in rows]
     if (src / "index.json").exists():
         idx = json.loads((src / "index.json").read_text())
         groups = idx.get("groups", {})
