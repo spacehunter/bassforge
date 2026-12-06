@@ -60,6 +60,9 @@ SECTIONS = {
 # sections also rendered on the base model (no LoRA), first BASE_PER_SECTION prompts of each
 BASE_SECTIONS = ["grooves", "basslines", "drops", "subhits", "extreme"]
 BASE_PER_SECTION = 4
+# sections whose training clips often lack low end (risers, pads): extra candidates, appended
+# with their own seed so the prompts above (and the base A/B renders) never change
+EXTRA = {"atmos": 4, "sweeps": 4, "lowfreq": 4}
 
 
 def prompts(per_section=12, seed=2026):
@@ -74,6 +77,17 @@ def prompts(per_section=12, seed=2026):
             out.append({"id": f"{sec}_{i + 1:02d}", "section": sec, "folder": folder, "label": label,
                         "prompt": p, "seconds": seconds, "loop": loop, "seed": rng.randrange(1, 10**6),
                         "cfg": 7.0, "base": sec in BASE_SECTIONS and i < BASE_PER_SECTION})
+    rng = random.Random(seed + 1)
+    for sec, n in EXTRA.items():
+        folder, label, seconds, loop, temps, chars = SECTIONS[sec]
+        combos = list(itertools.product(temps, chars))
+        rng.shuffle(combos)
+        for j in range(n):
+            t, ch = combos[j % len(combos)]
+            p = t.format(char=ch, key=rng.choice(KEYS), note=rng.choice(NOTES), low=rng.choice(LOW_NOTES))
+            out.append({"id": f"{sec}_{per_section + j + 1:02d}", "section": sec, "folder": folder, "label": label,
+                        "prompt": p, "seconds": seconds, "loop": loop, "seed": rng.randrange(1, 10**6),
+                        "cfg": 7.0, "base": False})
     return out
 
 

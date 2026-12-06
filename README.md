@@ -136,7 +136,7 @@ Runs on the Nova Blaster venv (`~/novablaster-sfx/venv`, torch 2.9.1 + stable-au
 PY=~/novablaster-sfx/venv/bin/python
 $PY bassforge/train/train_lora.py --config configs/bf_run1.json        # -> ~/bassforge-runs/bf_run1/
 $PY bassforge/train/plot_loss.py ~/bassforge-runs/bf_run1/log.jsonl loss.png
-$PY -m bassforge.train.kit_prompts > data/prompts_kit.jsonl          # 11 sections x 12 prompts
+$PY -m bassforge.train.kit_prompts > data/prompts_kit.jsonl          # 11 sections x 12 prompts (+4 for atmos, sweeps, low-freq)
 $PY bassforge/train/generate.py --prompts data/prompts_kit.jsonl \
     --lora ~/bassforge-runs/bf_run1/lora_step4000.safetensors --out ~/bassforge-runs/bf_run1/gen/lora
 $PY bassforge/train/generate.py --prompts data/prompts_kit.jsonl --base-only --out ~/bassforge-runs/bf_run1/gen/base
