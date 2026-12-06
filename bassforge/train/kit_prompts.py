@@ -59,7 +59,7 @@ SECTIONS = {
 }
 
 # sections also rendered on the base model (no LoRA), first BASE_PER_SECTION prompts of each
-BASE_SECTIONS = ["grooves", "basslines", "drops", "subhits", "extreme"]
+BASE_SECTIONS = list(SECTIONS)  # every section gets 4 LoRA|Base A/B pairs
 BASE_PER_SECTION = 4
 # sections whose training clips often lack low end (risers, pads): extra candidates, appended
 # with their own seed so the prompts above (and the base A/B renders) never change
