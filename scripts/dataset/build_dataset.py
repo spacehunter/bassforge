@@ -40,13 +40,13 @@ def main():
     repo.mkdir(parents=True, exist_ok=True)
 
     items = sources.fsl10k() + sources.edm_hse() + sources.syn_se1() + sources.synth()
-    # Joe's ear grades: a recorded source graded "bad" is left out. Synth grades are feedback on the
-    # generator (it is re-rendered), so they don't exclude a source id.
+    # Joe's ear grades: a source graded "bad" is left out. Round-1 synth grades were feedback on
+    # generator v1 (since rebuilt and re-rendered), so they don't exclude the new clip with that id.
     bad = set()
     gpath = repo / "grades.csv"
     if gpath.exists():
         bad = {r["source_id"] for r in csv.DictReader(open(gpath))
-               if r["grade"] == "bad" and not r["source_id"].startswith("syn_")}
+               if r["grade"] == "bad" and not (r["source_id"].startswith("syn_") and r["round"] == "1")}
     graded_out = [i for i in items if i["source_id"] in bad]
     items = [i for i in items if i["source_id"] not in bad]
     print(Counter(i["source"] for i in items), flush=True)
