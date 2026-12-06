@@ -115,7 +115,7 @@ def reverb(mono, rng, seconds=1.5, mix=0.2, lowcut=200):
 def finish(x, peak_db=-1.0, fade=0.01):
     if x.ndim == 1:
         x = np.stack([x, x], 1)
-    x = x - x.mean(0)
+    x = hp(x, 5.0)  # remove DC without shifting the whole clip
     f = int(fade * SR)
     x[-f:] *= np.linspace(1, 0, f)[:, None]
     x[:32] *= np.linspace(0, 1, 32)[:, None]
@@ -124,45 +124,64 @@ def finish(x, peak_db=-1.0, fade=0.01):
 
 
 # ---------------------------------------------------------------- generators
+def kick_layer(n, rng, f_end):
+    """Transient + body of a kick: pitch sweep ~180->f_end Hz in ~30 ms plus a filtered click."""
+    t = np.arange(n) / SR
+    f = f_end + (rng.uniform(140, 220) - f_end) * np.exp(-t / rng.uniform(0.012, 0.03))
+    body = sine(f) * env_exp(n, 0.0005, rng.uniform(0.05, 0.12))
+    click = lp(hp(rng.standard_normal(n), 1500), 9000) * env_exp(n, 0.0002, rng.uniform(0.002, 0.006))
+    return body + click * rng.uniform(0.15, 0.45)
+
+
+def harmonics(x, amount):
+    """Saturation that adds 2nd + 3rd harmonics so a sub also reads on small speakers.
+
+    amount 0..1: 0.2 = warm, 1.0 = distorted. Asymmetric term -> 2nd harmonic (DC removed in finish).
+    """
+    y = x + np.abs(x) * 0.6 * amount
+    return drive(y, 1.0 + 7.0 * amount)
+
+
+def decay_len(decay, cap):
+    """Seconds until an exponential decay with time constant `decay` is 60 dB down."""
+    return float(min(cap, 0.02 + 6.9 * decay))
+
+
 def gen_808(rng):
     m = int(rng.integers(28, 41))  # E1..E2
     f0 = midi_hz(m)
-    dur = float(rng.uniform(0.8, 2.5))
+    decay = float(rng.uniform(0.25, 0.8))
+    dur = decay_len(decay, 6.0)
     n = int(dur * SR)
     t = np.arange(n) / SR
-    bend = rng.uniform(1.5, 4.0)
-    tau = rng.uniform(0.01, 0.05)
-    f = f0 * (1 + (bend - 1) * np.exp(-t / tau))
-    glide = rng.random() < 0.25
-    if glide:
-        f *= 2 ** (-rng.uniform(1, 5) / 12 * np.clip((t - dur * 0.5) / (dur * 0.5), 0, 1))
-    body = sine(f) * env_exp(n, 0.001, dur * rng.uniform(0.25, 0.5))
-    click = hp(rng.standard_normal(n), 2000) * env_exp(n, 0.0002, 0.004) * rng.uniform(0.05, 0.3)
-    amt = rng.uniform(1.0, 5.0)
-    x = drive(body + click, amt)
-    words = ["808", "sub bass", "tuned"]
-    words.append("distorted" if amt > 3 else "clean")
+    f = f0 * (1 + rng.uniform(0.3, 1.2) * np.exp(-t / rng.uniform(0.02, 0.06)))
+    glide = rng.random() < 0.2
+    if glide:  # gentle glide down in the tail only
+        f *= 2 ** (-rng.uniform(1, 3) / 12 * np.clip((t - 0.3) / max(dur - 0.3, 0.1), 0, 1))
+    sat = float(rng.uniform(0.25, 0.9))
+    body = harmonics(sine(f), sat) * env_exp(n, 0.001, decay)  # saturate the oscillator: harmonics last the whole tail
+    x = body + kick_layer(n, rng, f0 * 2) * rng.uniform(0.4, 0.8)
+    words = ["808 bass hit", "tuned", "kick transient"]
+    words.append("distorted" if sat > 0.65 else "warm saturation")
     if glide:
         words.append("pitch glide")
-    words.append("long tail" if dur > 1.6 else "punchy")
+    words.append("long tail" if decay > 0.55 else "punchy")
     return finish(x), {"category": "sub_hit", "key": note_name(m), "words": words, "what": "808 bass hit"}
 
 
 def gen_sub_hit(rng):
     m = int(rng.integers(23, 36))  # B0..B1 (31-62 Hz)
     f0 = midi_hz(m)
-    dur = float(rng.uniform(1.0, 4.0))
+    decay = float(rng.uniform(0.3, 0.9))
+    dur = decay_len(decay, 6.0)
     n = int(dur * SR)
     t = np.arange(n) / SR
-    f = f0 * (1 + rng.uniform(0.5, 2.5) * np.exp(-t / rng.uniform(0.02, 0.08)))
-    sub = sine(f) * env_exp(n, rng.uniform(0.001, 0.01), dur * rng.uniform(0.3, 0.6))
-    kick = sine(f0 * 2 * (1 + 4 * np.exp(-t / 0.01))) * env_exp(n, 0.0005, 0.06) * rng.uniform(0.2, 0.7)
-    x = sub + kick
+    f = f0 * (1 + rng.uniform(0.5, 1.5) * np.exp(-t / rng.uniform(0.02, 0.05)))
     heavy = rng.random() < 0.5
-    if heavy:
-        x = drive(x, rng.uniform(2, 6))
-    x = reverb(x, rng, seconds=rng.uniform(0.8, 2.5), mix=rng.uniform(0.05, 0.25))
-    words = ["sub hit", "deep", "low frequency", "powerful" if heavy else "clean", "boom"]
+    sat = float(rng.uniform(0.6, 1.0) if heavy else rng.uniform(0.2, 0.45))
+    sub = harmonics(sine(f), sat) * env_exp(n, 0.001, decay)
+    x = sub + kick_layer(n, rng, f0 * 1.5) * rng.uniform(0.6, 1.0)
+    words = ["sub bass hit", "kick and sub", "deep", "low frequency", "powerful" if heavy else "clean", "boom"]
     return finish(x), {"category": "sub_hit", "key": note_name(m), "words": words, "what": "sub bass hit"}
 
 
@@ -210,6 +229,8 @@ def gen_sweep(rng):
     x = drive(x, rng.uniform(1, 2.5))
     x = reverb(x, rng, seconds=1.5, mix=rng.uniform(0.1, 0.3))
     words = ["bass sweep", "filter sweep", "rising" if up else "falling", "analog saw", "resonant" if res > 0.55 else "warm"]
+    rel = int(rng.uniform(0.15, 0.4) * SR)  # release after the reverb: no hard stop
+    x[-rel:] *= np.exp(-np.linspace(0, 6.9, rel))[:, None]
     return finish(x), {"category": "bass_sweep", "key": note_name(m), "words": words, "what": "bass filter sweep"}
 
 
@@ -247,6 +268,8 @@ def gen_pressure(rng):
         x /= np.abs(x).max() + 1e-9
         x = drive(x, rng.uniform(1.5, 4))
     x *= env_exp(n, rng.uniform(0.005, 0.2), dur * 0.3, sustain=rng.uniform(0.6, 0.95))
+    rel = int(rng.uniform(0.15, 0.5) * SR)  # release tail instead of a hard stop
+    x[-rel:] *= np.exp(-np.linspace(0, 6.9, rel))
     words = {"reese": ["reese bass", "pressure", "wide", "growling"],
              "clean": ["clean sub bass", "pure", "deep", "round"],
              "pressure": ["pressure bass", "powerful", "saturated", "dense"]}[style]

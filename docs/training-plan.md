@@ -84,12 +84,12 @@ Per category (from `data/dataset_stats.json`; clips are training segments, sourc
 | bass_oneshot | 240 | 240 | 1.9 | 0 | 240 | 0 % | CC-BY-4.0 240 |
 | bass_pressure | 100 | 100 | 6.7 | 0 | 100 | 100 % | CC0-1.0 100 |
 | bass_sweep | 155 | 147 | 13.3 | 4 | 80 | 90 % | CC0-1.0 145, CC-BY-3.0 2 |
-| bassline | 423 | 318 | 53.6 | 224 | 70 | 0 % | CC0-1.0 141, CC-BY-3.0 177 |
-| deep_house_groove | 673 | 604 | 87.4 | 556 | 0 | 0 % | CC0-1.0 133, CC-BY-3.0 171, CC-BY-4.0 300 |
-| sub_hit | 160 | 160 | 5.4 | 0 | 160 | 100 % | CC0-1.0 160 |
-| **total** | **2076** | **1806** | **202.0** (3.366 h) | | | | |
+| bassline | 422 | 317 | 53.5 | 223 | 70 | 0 % | CC0-1.0 141, CC-BY-3.0 176 |
+| deep_house_groove | 671 | 603 | 87.1 | 554 | 0 | 0 % | CC0-1.0 132, CC-BY-3.0 171, CC-BY-4.0 300 |
+| sub_hit | 160 | 160 | 9.6 | 0 | 160 | 100 % | CC0-1.0 160 |
+| **total** | **2073** | **1804** | **205.8** (3.43 h) | | | | |
 
-Rejected sources after download: groove_not_percussive 163, bass_without_low_end 54, clipping 45, pad_too_percussive 25, loop_shorter_than_a_bar 4, lossy_lowpass_16k 1.
+Rejected sources after download: groove_not_percussive 163, bass_without_low_end 54, clipping 45, pad_too_percussive 25, loop_shorter_than_a_bar 4, graded_bad_by_ear 2, lossy_lowpass_16k 1.
 
 Quality gates (`bassforge/dataset/analysis.py`, `curate.py`): reject < 44.1 kHz, 8-bit / ADPCM, clipping (> 0.1 % of
 samples in runs of 3+ at full scale), silence, MP3-style 16 kHz brick-wall, and audio that contradicts its tags
@@ -102,6 +102,12 @@ tape-style to exactly 122 BPM (≤ 0.6 semitone); others keep their tempo and th
 whole bars, 4-bar segments (shorter clean loops tiled to 4 bars, max 3 segments per source). Loops are normalised to
 about -14 LUFS, one-shots to -1 dBFS peak. Key: Krumhansl-Schmuckler on CQT chroma, only written when confident; SE1 and
 synth clips carry their exact note.
+
+Ear grades: `data/grades.csv` holds Joe's Good / OK / Bad per listened clip. A recorded source graded Bad is left
+out of the build (`graded_bad_by_ear`); grades on procedural clips are feedback on the generator. Round 1
+(24 clips): 5 Good, 13 OK, 6 Bad. All 3 sub hits were Bad: they were near-pure sine and cut off while still loud. The
+generator was rebuilt (kick transient, saturation that lasts through the tail, tails that decay to silence), and
+the new version is waiting for Joe's round 2 grades.
 
 Synthetic share: `sub_hit`, `bass_pressure`, and about 90 % of `bass_drop` / `bass_sweep` are Bassforge's own
 procedural clips, because no CC0 recordings of those exist in the sources. Watch for the LoRA copying their timbre;
@@ -155,8 +161,8 @@ they are generated exactly in code.
 }
 ```
 
-Run 3 used 3,500 steps on 982 clips at 1.2 s/step (about 70 min). With 2,076 clips and the longer window, plan
-4,000 steps at roughly 2 s/step: about 2.5 hours. Latent caching (3 variants x 2,076 clips) takes about 20 minutes
+Run 3 used 3,500 steps on 982 clips at 1.2 s/step (about 70 min). With about 2,070 clips and the longer window, plan
+4,000 steps at roughly 2 s/step: about 2.5 hours. Latent caching (3 variants x about 2,070 clips) takes about 20 minutes
 the first time and is reused afterwards.
 
 ## 7. Run it (once the GPU is free)
