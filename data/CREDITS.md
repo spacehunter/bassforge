@@ -1,0 +1,79 @@
+# Training-data credits (CC-BY)
+
+The Bassforge LoRA was trained on these CC-BY works (plus CC0 works and Bassforge's own procedural clips, listed in `manifest.csv`). No audio from them ships in this repo.
+
+- **.Andre_Onate** (CC-BY-3.0): https://freesound.org/people/.Andre_Onate/sounds/270371/
+- **24thelement** (CC-BY-3.0): https://freesound.org/people/24thelement/sounds/328287/
+- **@realdavidfloat**, 9 clips from https://zenodo.org/records/3967852, CC-BY-3.0
+- **aishabag23** (CC-BY-3.0): https://freesound.org/people/aishabag23/sounds/192571/, https://freesound.org/people/aishabag23/sounds/192572/
+- **AlienXXX**, 11 clips from https://zenodo.org/records/3967852, CC-BY-3.0
+- **Anoesj** (CC-BY-3.0): https://freesound.org/people/Anoesj/sounds/345551/, https://freesound.org/people/Anoesj/sounds/345552/, https://freesound.org/people/Anoesj/sounds/345553/, https://freesound.org/people/Anoesj/sounds/345554/, https://freesound.org/people/Anoesj/sounds/345555/
+- **asciiface** (CC-BY-3.0): https://freesound.org/people/asciiface/sounds/411627/
+- **beatbed** (CC-BY-3.0): https://freesound.org/people/beatbed/sounds/15833/
+- **boykind** (CC-BY-3.0): https://freesound.org/people/boykind/sounds/35478/
+- **CarlosCarty** (CC-BY-3.0): https://freesound.org/people/CarlosCarty/sounds/451315/
+- **cocojammin** (CC-BY-3.0): https://freesound.org/people/cocojammin/sounds/214512/, https://freesound.org/people/cocojammin/sounds/214513/
+- **copyc4t** (CC-BY-3.0): https://freesound.org/people/copyc4t/sounds/248099/
+- **daf024** (CC-BY-3.0): https://freesound.org/people/daf024/sounds/404367/
+- **dekstromoramid** (CC-BY-3.0): https://freesound.org/people/dekstromoramid/sounds/434962/, https://freesound.org/people/dekstromoramid/sounds/434963/, https://freesound.org/people/dekstromoramid/sounds/434964/, https://freesound.org/people/dekstromoramid/sounds/434965/, https://freesound.org/people/dekstromoramid/sounds/434969/
+- **Disquantic**, 10 clips from https://zenodo.org/records/3967852, CC-BY-3.0
+- **DjDust** (CC-BY-3.0): https://freesound.org/people/DjDust/sounds/133438/
+- **djfroyd**, 11 clips from https://zenodo.org/records/3967852, CC-BY-3.0
+- **DodgyLoops** (CC-BY-3.0): https://freesound.org/people/DodgyLoops/sounds/329129/
+- **drielnox** (CC-BY-3.0): https://freesound.org/people/drielnox/sounds/174867/
+- **druidbloke** (CC-BY-3.0): https://freesound.org/people/druidbloke/sounds/319310/, https://freesound.org/people/druidbloke/sounds/319315/, https://freesound.org/people/druidbloke/sounds/319316/
+- **DWSD** (CC-BY-3.0): https://freesound.org/people/DWSD/sounds/131620/
+- **ERH** (CC-BY-3.0): https://freesound.org/people/ERH/sounds/28432/, https://freesound.org/people/ERH/sounds/28433/, https://freesound.org/people/ERH/sounds/28434/
+- **Erokia**, 14 clips from https://zenodo.org/records/3967852, CC-BY-3.0
+- **fabio_iaci** (CC-BY-3.0): https://freesound.org/people/fabio_iaci/sounds/181656/
+- **fran_ky** (CC-BY-3.0): https://freesound.org/people/fran_ky/sounds/137053/
+- **gis_sweden**, 10 clips from https://zenodo.org/records/3967852, CC-BY-3.0
+- **Goup_1**, 12 clips from https://zenodo.org/records/3967852, CC-BY-3.0
+- **InspectorJ** (CC-BY-3.0): https://freesound.org/people/InspectorJ/sounds/346771/
+- **itsmochajones** (CC-BY-3.0): https://freesound.org/people/itsmochajones/sounds/489483/
+- **Jagadamba** (CC-BY-3.0): https://freesound.org/people/Jagadamba/sounds/270220/
+- **jalastram** (CC-BY-3.0): https://freesound.org/people/jalastram/sounds/403071/
+- **JarAxe** (CC-BY-3.0): https://freesound.org/people/JarAxe/sounds/170648/, https://freesound.org/people/JarAxe/sounds/241309/
+- **jim68000** (CC-BY-3.0): https://freesound.org/people/jim68000/sounds/25771/
+- **johnnypanic** (CC-BY-3.0): https://freesound.org/people/johnnypanic/sounds/30196/
+- **Jovica**, 179 clips from https://zenodo.org/records/3967852, CC-BY-3.0
+- **kaiodeleis** (CC-BY-3.0): https://freesound.org/people/kaiodeleis/sounds/67443/
+- **klankbeeld** (CC-BY-3.0): https://freesound.org/people/klankbeeld/sounds/184685/, https://freesound.org/people/klankbeeld/sounds/185489/
+- **laban**, 23 clips from https://zenodo.org/records/3967852, CC-BY-3.0
+- **LoopPacks** (CC-BY-3.0): https://freesound.org/people/LoopPacks/sounds/200839/, https://freesound.org/people/LoopPacks/sounds/200860/
+- **Louderest** (CC-BY-3.0): https://freesound.org/people/Louderest/sounds/177788/, https://freesound.org/people/Louderest/sounds/177789/, https://freesound.org/people/Louderest/sounds/177790/, https://freesound.org/people/Louderest/sounds/177791/, https://freesound.org/people/Louderest/sounds/177793/
+- **LS** (CC-BY-3.0): https://freesound.org/people/LS/sounds/42023/, https://freesound.org/people/LS/sounds/43999/, https://freesound.org/people/LS/sounds/44000/, https://freesound.org/people/LS/sounds/44014/
+- **luckylittleraven**, 13 clips from https://zenodo.org/records/3967852, CC-BY-3.0
+- **Mattc90** (CC-BY-3.0): https://freesound.org/people/Mattc90/sounds/348169/
+- **multitonbits** (CC-BY-3.0): https://freesound.org/people/multitonbits/sounds/383934/, https://freesound.org/people/multitonbits/sounds/383935/, https://freesound.org/people/multitonbits/sounds/383936/, https://freesound.org/people/multitonbits/sounds/383939/
+- **Natrousoxide** (CC-BY-3.0): https://freesound.org/people/Natrousoxide/sounds/56630/
+- **NenadSimic** (CC-BY-3.0): https://freesound.org/people/NenadSimic/sounds/171185/
+- **Ongitak**, 10 clips from https://zenodo.org/records/3967852, CC-BY-3.0
+- **OnlyTheGhosts** (CC-BY-3.0): https://freesound.org/people/OnlyTheGhosts/sounds/251802/
+- **ontology** (CC-BY-3.0): https://freesound.org/people/ontology/sounds/26464/
+- **orangefreesounds** (CC-BY-3.0): https://freesound.org/people/orangefreesounds/sounds/253648/, https://freesound.org/people/orangefreesounds/sounds/272362/, https://freesound.org/people/orangefreesounds/sounds/280229/, https://freesound.org/people/orangefreesounds/sounds/326479/
+- **orphantrainproject** (CC-BY-3.0): https://freesound.org/people/orphantrainproject/sounds/457087/, https://freesound.org/people/orphantrainproject/sounds/457088/
+- **Owl** (CC-BY-3.0): https://freesound.org/people/Owl/sounds/187648/, https://freesound.org/people/Owl/sounds/187649/
+- **Patchbanks / WaivOps**, 300 clips from https://zenodo.org/records/13769544, CC-BY-4.0
+- **Patchbanks / WaivOps**, 240 clips from https://zenodo.org/records/13993751, CC-BY-4.0
+- **Pax11** (CC-BY-3.0): https://freesound.org/people/Pax11/sounds/448983/, https://freesound.org/people/Pax11/sounds/464244/
+- **robcro6010** (CC-BY-3.0): https://freesound.org/people/robcro6010/sounds/463559/
+- **Sampleconstruct** (CC-BY-3.0): https://freesound.org/people/Sampleconstruct/sounds/59876/, https://freesound.org/people/Sampleconstruct/sounds/62669/
+- **simon wye** (CC-BY-3.0): https://freesound.org/people/simon wye/sounds/19878/
+- **SSS_Samples**, 9 clips from https://zenodo.org/records/3967852, CC-BY-3.0
+- **starpause** (CC-BY-3.0): https://freesound.org/people/starpause/sounds/13640/, https://freesound.org/people/starpause/sounds/13642/
+- **Stohgs** (CC-BY-3.0): https://freesound.org/people/Stohgs/sounds/411594/
+- **suonho** (CC-BY-3.0): https://freesound.org/people/suonho/sounds/25921/, https://freesound.org/people/suonho/sounds/59214/
+- **tec_studio** (CC-BY-3.0): https://freesound.org/people/tec_studio/sounds/448780/
+- **thatjeffcarter** (CC-BY-3.0): https://freesound.org/people/thatjeffcarter/sounds/165436/
+- **THE_bizniss** (CC-BY-3.0): https://freesound.org/people/THE_bizniss/sounds/38103/, https://freesound.org/people/THE_bizniss/sounds/38104/, https://freesound.org/people/THE_bizniss/sounds/38105/, https://freesound.org/people/THE_bizniss/sounds/38106/, https://freesound.org/people/THE_bizniss/sounds/38107/
+- **tnk** (CC-BY-3.0): https://freesound.org/people/tnk/sounds/398209/
+- **ultradust** (CC-BY-3.0): https://freesound.org/people/ultradust/sounds/167175/, https://freesound.org/people/ultradust/sounds/167178/
+- **usinggarageband** (CC-BY-3.0): https://freesound.org/people/usinggarageband/sounds/152644/, https://freesound.org/people/usinggarageband/sounds/152645/
+- **visual** (CC-BY-3.0): https://freesound.org/people/visual/sounds/377129/
+- **waveplay_old**, 6 clips from https://zenodo.org/records/3967852, CC-BY-3.0
+- **Zetauri** (CC-BY-3.0): https://freesound.org/people/Zetauri/sounds/276804/
+- **zilverton** (CC-BY-3.0): https://freesound.org/people/zilverton/sounds/72148/, https://freesound.org/people/zilverton/sounds/72149/, https://freesound.org/people/zilverton/sounds/72152/, https://freesound.org/people/zilverton/sounds/72153/, https://freesound.org/people/zilverton/sounds/72154/
+- **zimbot** (CC-BY-3.0): https://freesound.org/people/zimbot/sounds/189599/
+
+Loops were selected from the Freesound Loop Dataset, A. Ramires et al., https://zenodo.org/records/3967852 (CC-BY 4.0).
