@@ -4,6 +4,7 @@ Each section maps to a model-output folder that `bassforge kit` understands (loo
 sweeps, pressure, subhits, infra). Same prompt + seed is used for the LoRA and the base model,
 so the A/B on the page is fair.
 Usage: python -m bassforge.train.kit_prompts > data/prompts_kit.jsonl
+       python -m bassforge.train.kit_prompts --retry data/prompts_kit.jsonl <model_dir>/rejects.json 1 > retry1.jsonl
 """
 import itertools
 import json
@@ -91,6 +92,31 @@ def prompts(per_section=12, seed=2026):
     return out
 
 
+def retry_prompts(prompts_file, rejects_file, round_no=1, reasons=("no-low-end",)):
+    """Re-render prompts whose clip was rejected for missing low end: same prompt with
+    'sub-heavy' added after the head phrase (in the training captions that word was measured
+    from the audio's low end), a new seed and id <id>r<round>."""
+    rejects = {r["id"] for r in json.load(open(rejects_file))
+               if r["reason"] in reasons and not r["variant"].startswith("BASE")}
+    rng = random.Random(9000 + round_no)
+    out = []
+    for line in open(prompts_file):
+        p = json.loads(line)
+        if p["id"] not in rejects:
+            continue
+        head, rest = p["prompt"].split(", ", 1)
+        if "sub-heavy" not in rest:
+            rest = "sub-heavy, " + rest
+        out.append({**p, "id": f"{p['id']}r{round_no}", "prompt": f"{head}, {rest}",
+                    "seed": rng.randrange(1, 10**6), "base": False})
+    return out
+
+
 if __name__ == "__main__":
-    for p in prompts():
-        print(json.dumps(p))
+    import sys
+    if len(sys.argv) > 2 and sys.argv[1] == "--retry":  # --retry <prompts.jsonl> <rejects.json> [round]
+        for p in retry_prompts(sys.argv[2], sys.argv[3], int(sys.argv[4]) if len(sys.argv) > 4 else 1):
+            print(json.dumps(p))
+    else:
+        for p in prompts():
+            print(json.dumps(p))
