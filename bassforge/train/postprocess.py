@@ -86,12 +86,13 @@ def onset_env(x, hop=256):
 
 
 def beat_grid(x):
-    """Best (bpm, phase_s, confidence) on a quarter-note comb, 114-130 BPM."""
+    """(bpm, phase_s, confidence) on a quarter-note comb, 114-130 BPM. 122 BPM wins when its
+    comb score is within 85 % of the best tempo's (syncopated basslines fit odd tempos a bit)."""
     env, hop = onset_env(x)
     env = np.maximum.reduce([env, np.r_[env[1:], 0], np.r_[0, env[:-1]]])  # +-1 frame tolerance
     fps = SR / hop
     t = np.arange(len(env))
-    best = (0, 0, 0)
+    best, at122 = (0, 0, 0), (0, 0, 0)
     for bpm in np.arange(114, 130.01, 0.05):
         period = fps * 60 / bpm
         for ph in np.arange(0, period, 1.0):
@@ -99,11 +100,15 @@ def beat_grid(x):
             sc = np.interp(pos, t, env).mean()
             if sc > best[0]:
                 best = (sc, bpm, ph / fps)
+            if abs(bpm / BPM - 1) <= 0.003 and sc > at122[0]:
+                at122 = (sc, bpm, ph / fps)
+    if at122[0] >= 0.85 * best[0]:
+        best = at122
     conf = best[0] / (env.mean() + 1e-9)
     return best[1], best[2], conf
 
 
-def process_loop(x):
+def process_loop(x, strict_grid=True):
     bpm, phase, conf = beat_grid(x)
     info = {"bpm_measured": round(float(bpm), 2), "beat_conf": round(float(conf), 2)}
     if conf < 1.4:
@@ -123,7 +128,10 @@ def process_loop(x):
     if phase > eighth - 0.015:  # first beat a hair before 0: start at 0
         phase = 0.0
     if phase > 0.08:
-        return None, f"off-grid-{phase * 1000:.0f}ms", info
+        if strict_grid:  # drum grooves: the kick grid must line up with the start
+            return None, f"off-grid-{phase * 1000:.0f}ms", info
+        phase = 0.0  # basslines/pads: syncopated notes; trust the trained downbeat-at-0 start
+        info["grid"] = "start-0"
     start = int(round(phase * SR))
     n = loop_length(4, BPM)
     xf = int(0.005 * SR)
@@ -218,7 +226,10 @@ def main():
                 if share < lo[2]:
                     reason = "no-low-end"
             if reason is None:
-                y, reason, more = (process_loop if r["loop"] else process_oneshot)(x)
+                if r["loop"]:
+                    y, reason, more = process_loop(x, strict_grid=r["section"] == "grooves")
+                else:
+                    y, reason, more = process_oneshot(x)
                 info.update(more)
             key = (r["section"], r["variant"])
             if reason is None and kept.get(key, 0) >= a.max_per_section:
