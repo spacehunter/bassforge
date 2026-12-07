@@ -48,7 +48,8 @@ def _page(a: argparse.Namespace) -> int:
     from .page import build_page
     src = Path(a.src).expanduser()
     out = Path(a.out).expanduser() if a.out else src.parent / f"{src.name}_grading.html"
-    res = build_page(src, out, title=a.title, audio=a.audio, max_mb=a.max_mb)
+    order = [s.strip() for s in a.order.split(",")] if a.order else None
+    res = build_page(src, out, title=a.title, audio=a.audio, max_mb=a.max_mb, order=order)
     print(f"{res['clips']} clips, audio={res['audio']}, {res['mb']} MB -> {res['html']}")
     return 0
 
@@ -81,6 +82,7 @@ def build_parser() -> argparse.ArgumentParser:
     g.add_argument("--title")
     g.add_argument("--audio", choices=["auto", "embed", "files"], default="auto")
     g.add_argument("--max-mb", type=float, default=24.0, help="auto: embed up to this page size")
+    g.add_argument("--order", help="comma-separated section names to show first, in this order")
     g.set_defaults(func=_page)
 
     for mod in PLUGIN_MODULES:

@@ -31,9 +31,11 @@ def _load_clips(src: Path) -> tuple[Path, list[dict]]:
     if (src / "manifest.csv").exists():
         with (src / "manifest.csv").open(newline="") as fh:
             rows = list(csv.DictReader(fh))
-        return src, [{"file": r["file"], "category": r["category"], "source": r["source"],
-                      "licence": r["licence"], "seconds": float(r["seconds"]),
-                      "desc": r.get("description", "")} for r in rows]
+        # a "section" column (model clips) splits a kit folder into finer page sections
+        return src, [{"file": r["file"], "category": r.get("section") or r["category"],
+                      "source": r["source"], "licence": r["licence"], "seconds": float(r["seconds"]),
+                      "desc": r.get("description", ""), "variant": r.get("variant", "")}
+                     for r in rows]
     if (src / "index.json").exists():
         idx = json.loads((src / "index.json").read_text())
         groups = idx.get("groups", {})
@@ -58,7 +60,8 @@ def _mp3(path: Path, kbps: int = MP3_KBPS) -> bytes:
 
 
 def build_page(src: str | Path, out_html: str | Path, title: str | None = None,
-               audio: str = "auto", max_mb: float = 24.0, kbps: int = MP3_KBPS) -> dict:
+               audio: str = "auto", max_mb: float = 24.0, kbps: int = MP3_KBPS,
+               order: list[str] | None = None) -> dict:
     src = Path(src).resolve()
     out_html = Path(out_html).resolve()
     out_html.parent.mkdir(parents=True, exist_ok=True)
@@ -81,9 +84,22 @@ def build_page(src: str | Path, out_html: str | Path, title: str | None = None,
             import os
             c["src"] = Path(os.path.relpath(base / c["file"], out_html.parent)).as_posix()
 
+    # A/B pairs: a BASE clip and the LoRA clip of the same name (minus "_BASE") in one section
+    twins: dict[tuple[str, str], list[dict]] = {}
+    for c in clips:
+        twins.setdefault((c["category"], re.sub(r"_BASE(?=_|$)", "", c["name"])), []).append(c)
+    for group in twins.values():
+        base = [c for c in group if c.get("variant", "").lower().startswith("base")]
+        other = [c for c in group if c not in base]
+        if len(base) == 1 and len(other) == 1:
+            base[0]["pair"], other[0]["pair"] = other[0]["id"], base[0]["id"]
+
     cats: dict[str, list[dict]] = {}
     for c in clips:
         cats.setdefault(c["category"], []).append(c)
+    if order:  # listed sections first, in the given order; the rest keep their order
+        rank = {name: i for i, name in enumerate(order)}
+        cats = dict(sorted(cats.items(), key=lambda kv: rank.get(kv[0], len(rank))))
 
     data = {"batch": batch, "title": title, "audio": audio,
             "created": datetime.now(timezone.utc).strftime("%Y-%m-%d %H:%M UTC"),

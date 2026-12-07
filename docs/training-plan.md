@@ -1,7 +1,7 @@
 # Bassforge training plan
 
-Status (2026-12-06): base model chosen, licence-safe dataset built on the Spark, nothing trained yet.
-Training runs in a later task, once the GPU is free (see "Run it" at the end).
+Status (2026-12-06): bf_run1 trained (4000 steps); Batch01 (124 LoRA clips, 37 LoRA|Base A/B pairs) is out for grading by ear.
+See section 8 for the run and what is weak.
 
 ## 1. Base model: Stable Audio Open 1.0
 
@@ -184,3 +184,40 @@ python bassforge/train/train_lora.py --config configs/bf_run1.json   # train_lor
 
 Then render the eval prompts per checkpoint next to the base model (same prompt and seed) and put them on a phone A/B
 page with grade buttons. Joe judges by ear; no quality claims from metrics.
+
+## 8. bf_run1 (trained 2026-12-06)
+
+- Code: `bassforge/train/` (port of Nova Blaster's `sfxlib.py` / `train_lora.py` with the section 2 changes),
+  config `configs/bf_run1.json` exactly as section 6, except checkpoints every 500 steps and eval renders every 1000.
+- Data: exactly the signed-off `~/bassforge-data/manifest_train.jsonl` (2,072 clips, after Joe's round-2 grades).
+  A first run on a 2,073-clip snapshot (it still had `syn_808_038`, graded Bad) was discarded and kept only as
+  `~/bassforge-runs/bf_run1_2073/`; its cached latents were reused minus that clip's three entries.
+- Run: 4000 steps, batch 8, 1.6-2.5 s/step alongside the Qwen vLLM server, peak 4.3 GB, about 2 h 15 min.
+  Loss EMA 0.64 -> ~0.53 by step 500, then flat (normal for the v-objective with random timesteps; it says nothing
+  about how it sounds). Checkpoints: `~/bassforge-runs/bf_run1/lora_step*.safetensors`.
+- Batch01 used step 4000 (the last; no ear-based pick was possible before Joe grades). Steps 500-3500 are kept.
+- Generation (`scripts/train/make_batch.sh`): `data/prompts_kit.jsonl`, 11 sections x 12 (+4 for atmos, sweeps,
+  low-freq), 100 steps, cfg 7. The first 4 prompts of every section were also rendered on the base model with the
+  same prompt and seed: 37 LoRA|Base pairs on the page (a pair is lost when the LoRA clip was rejected).
+- Automatic checks (`postprocess.py`, broken clips only): 144 LoRA renders, 33 rejected (32 no low end, 1 late
+  start). One retry with "sub-heavy" and a new seed recovered 14 of the 32. Kept: 12 per section, except grooves 11,
+  low-frequency 9, atmospheric bass 8. Every kept loop measured 122.0 +- 0.05 BPM before the exact 4-bar cut
+  (onset-regression tempo, within 0.01 BPM on click tracks).
+
+What is weak (from the data, before Joe listens):
+- Atmospheric bass: 63 % of the training pads have almost nothing below 120 Hz, so 20 of 28 renders had no bass.
+- Low-frequency "rumble" and riser prompts: 62 % of the training risers lack low end; most kept clips are drones.
+- Pressure / extreme / powerful / clean bass are trained on 100 procedural notes; expect them to sound alike.
+Next round: drop or re-caption bass-less pads and risers in the dataset, add real recorded pressure-bass material,
+then retrain; pick the checkpoint from Joe's grades.
+
+### Joe's Batch01 grades (2026-12-07, `data/grades_batch01.csv`)
+
+LoRA vs base on the same prompt and seed: LoRA better 20, same 9, base better 6. LoRA keeps 58 of 124; base keeps
+23 of 43. Strong (mostly Keep): clean bass 12/12, extreme 9/12, pressure 8/12, powerful 7/12, bass sweeps 7/12
+(falling and tuned filter sweeps; every "riser" render rejected), low-frequency drones 7/9. Weak: deep house grooves
+0/11 keep, basslines 1/12 (Joe: "a lot of these basslines have drum beats with them"), atmospheric bass 0/8, sub
+hits 3/12 (one crackles: distortion baked into the render, the file peaks at -1.1 dBTP), drops 4/12.
+Cause of the bassline note: many FSL10K "bassline" loops contain drums. Fix for bf_run2: strip drums from bassline
+and atmos training loops (stem separation, e.g. Demucs, MIT) or drop the ones with percussion; drop the riser and
+rumble prompts; retrain and grade the loop sections again.

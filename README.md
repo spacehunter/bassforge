@@ -110,12 +110,62 @@ and the product page <https://1010music.com/product/blackbox>.
 
 One self-contained, phone-friendly HTML page per batch: a loud-material / infrasonic warning,
 category sections and chips, an inline player per clip (with a Loop toggle; starting one stops
-the others), Keep / Maybe / Reject, a 1-5 ear score and a note, all saved in `localStorage` per
-batch. **Export JSON** downloads `grades_<batch>.json`, copies it and shows it in a box (for
-iOS). `--audio embed` puts 128 kbps MP3 previews (ffmpeg) inside the page, so a single file
+the others), Keep / Maybe / Reject, a 1-5 ear score and a note, saved in `localStorage` per
+batch. A BASE clip and the LoRA clip of the same name (same prompt and seed) share one card,
+side by side, with a "Which is better? LoRA / Same / Base" choice. **Export JSON** fills the
+"Your grades" box at the bottom, copies it and downloads `grades_<batch>.json` where allowed.
+In sandboxed viewers (an iframe without `allow-same-origin`, like the harness report viewer)
+storage, clipboard and downloads are blocked: grades then live in memory for the visit (the bar
+says "not saved"), and **Copy grades** selects the box text and copies it with `execCommand`.
+Tested in Chromium inside `<iframe sandbox="allow-scripts">`. `--audio embed` puts 128 kbps MP3 previews (ffmpeg) inside the page, so a single file
 works as an attachment and offline on a phone; `--audio files` points at the WAVs next to the
 page; `auto` (default) embeds when the page stays under `--max-mb` (24). The test-tone page is
 18 MB with every clip embedded.
+
+## Training data
+
+Licence-safe dataset tooling lives in `bassforge/dataset/` and `scripts/dataset/`; audio stays in
+`~/bassforge-data` on the Spark, never in git. Every source with its licence and sha256 is in
+`data/manifest.csv`, CC-BY credits in `data/CREDITS.md`, Joe's ear grades in `data/grades.csv`.
+The plan and the commands are in `docs/training-plan.md`.
+
+## Training and generation (`bassforge/train/`)
+
+Stable Audio Open 1.0 LoRA, ported from Nova Blaster PR #59 (`tools/sfx-lora/`): bf16 DiT + T5,
+fp32 VAE, LoRA on every DiT `nn.Linear`, gradient checkpointing, v-objective. Bassforge changes
+(see `docs/training-plan.md` section 2): an 8.92 s window, no pitch augmentation on loops, +-1
+semitone on one-shots with the caption's note moved to match, runs in `~/bassforge-runs/<name>/`.
+Runs on the Nova Blaster venv (`~/novablaster-sfx/venv`, torch 2.9.1 + stable-audio-tools 0.0.20).
+
+```bash
+PY=~/novablaster-sfx/venv/bin/python
+$PY bassforge/train/train_lora.py --config configs/bf_run1.json        # -> ~/bassforge-runs/bf_run1/
+$PY bassforge/train/plot_loss.py ~/bassforge-runs/bf_run1/log.jsonl loss.png
+$PY -m bassforge.train.kit_prompts > data/prompts_kit.jsonl          # 11 sections x 12 prompts (+4 for atmos, sweeps, low-freq)
+$PY bassforge/train/generate.py --prompts data/prompts_kit.jsonl \
+    --lora ~/bassforge-runs/bf_run1/lora_step4000.safetensors --out ~/bassforge-runs/bf_run1/gen/lora
+$PY bassforge/train/generate.py --prompts data/prompts_kit.jsonl --base-only --out ~/bassforge-runs/bf_run1/gen/base
+$PY bassforge/train/postprocess.py ~/bassforge-runs/bf_run1/gen/lora --out ~/bassforge-runs/bf_run1/model
+$PY bassforge/train/postprocess.py ~/bassforge-runs/bf_run1/gen/lora ~/bassforge-runs/bf_run1/gen/base \
+    --out ~/bassforge-runs/bf_run1/review
+uv run bassforge kit --tones ~/bassforge-runs/tones --model ~/bassforge-runs/bf_run1/model \
+    --out ~/bassforge-runs/kits --name Bassforge_Batch01 --split-mb 22
+uv run bassforge kit --model ~/bassforge-runs/bf_run1/review --out ~/bassforge-runs/review --name Batch01_Review
+uv run bassforge page ~/bassforge-runs/review/Batch01_Review --audio embed --out batch01.html
+```
+
+`postprocess.py` measures each loop's tempo on a beat grid and keeps it only if it is within 3 %
+of 122 BPM (tape-resampled to exactly 122 BPM when it is more than 0.3 % off), cuts exactly 4 bars from
+the beat grid, crossfades the 5 ms after the cut into the head so the seam is continuous, and
+drops clips with no clear beat, a seam jump, or a loop that dies away. One-shots are trimmed with
+1 ms / 20 ms fades. Everything is 48 kHz/24-bit, DC-free and normalised to -1.1 dBTP. Silence,
+flat-topped clipping, broadband noise and missing low end are rejected (`rejects.json`). These
+checks only catch broken clips; they say nothing about quality.
+
+The kit model `manifest.csv` may carry `description`, `section` and `variant` columns: the grading
+page groups clips by section (Extreme / Clean / Powerful bass inside `04_Bass_Pressure`, for
+example) and marks each clip LoRA or BASE so the same prompt and seed can be A/B'd by ear. The
+Blackbox kit holds only LoRA clips plus the code test tones; base-model clips are on the grading page only.
 
 ## Layout
 
@@ -127,19 +177,15 @@ bassforge/
   tones/           synth.py (generators), catalog.py (the tone set)
   kit/             categories.py, packer.py
   page/            builder.py, template.py
+  train/           sfxlib.py, train_lora.py, generate.py, postprocess.py, kit_prompts.py,
+                   listen_proxy.py, plot_loss.py (Stable Audio Open LoRA)
+configs/           training run configs (bf_run1.json)
 tests/             pytest suite
 scripts/           helper scripts (scripts/dataset/ belongs to the dataset task)
 ```
 
 Other packages add CLI sub-commands without touching `cli.py`: if `bassforge/dataset/cli.py`
 (or `train/cli.py`, `generate/cli.py`) exists and defines `register(subparsers)`, it is loaded.
-
-## Training data
-
-Licence-safe dataset tooling lives in `bassforge/dataset/` and `scripts/dataset/`; audio stays in
-`~/bassforge-data` on the Spark, never in git. Every source with its licence and sha256 is in
-`data/manifest.csv`, CC-BY credits in `data/CREDITS.md`, Joe's ear grades in `data/grades.csv`.
-The plan and the commands are in `docs/training-plan.md`.
 
 ## Rules
 

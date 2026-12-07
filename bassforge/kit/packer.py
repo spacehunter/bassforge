@@ -44,6 +44,8 @@ class KitEntry:
     channels: int
     origin: str  # where it came from
     desc: str = ""
+    section: str = ""  # grading-page section (e.g. "Extreme bass" inside 04_Bass_Pressure)
+    variant: str = ""  # model clips: "LoRA bf_run1 step3500", "BASE (no LoRA)", ...
 
 
 def safe_stem(name: str, max_len: int = MAX_STEM) -> str:
@@ -93,19 +95,28 @@ def loop_name(stem: str, bpm: float, bars: int) -> str:
     return safe_stem(stem, MAX_STEM - len(tail)) + tail
 
 
-def _read_model_licences(folder: Path) -> dict[str, str]:
-    """Optional sources: a manifest.csv/sources.csv with file + licence columns."""
-    out: dict[str, str] = {}
+def _read_model_meta(folder: Path) -> dict[str, dict[str, str]]:
+    """Optional per-clip metadata: a manifest.csv/sources.csv with a file column and any of
+    licence, description, section, variant."""
+    out: dict[str, dict[str, str]] = {}
     for name in ("manifest.csv", "sources.csv"):
         p = folder / name
         if p.exists():
             with p.open(newline="") as fh:
                 for row in csv.DictReader(fh):
                     f = row.get("file") or row.get("filename")
-                    lic = row.get("licence") or row.get("license")
-                    if f and lic:
-                        out[Path(f).name] = lic
+                    if not f:
+                        continue
+                    meta = {"licence": row.get("licence") or row.get("license") or "",
+                            "desc": row.get("description") or row.get("desc") or "",
+                            "section": row.get("section") or "", "variant": row.get("variant") or ""}
+                    out[Path(f).name] = {k: v for k, v in meta.items() if v}
     return out
+
+
+def _read_model_licences(folder: Path) -> dict[str, str]:
+    """file name -> licence (kept for callers of the PR #1 API)."""
+    return {f: m["licence"] for f, m in _read_model_meta(folder).items() if "licence" in m}
 
 
 def build_kit(out_dir: str | Path, tones_dir: str | Path | None = None,
@@ -146,7 +157,7 @@ def build_kit(out_dir: str | Path, tones_dir: str | Path | None = None,
     # 2. model output: <dir>/<category folder>/*.wav, converted to 48k/24-bit
     for mdir in model_dirs or []:
         mdir = Path(mdir)
-        lic_map = _read_model_licences(mdir)
+        meta_map = _read_model_meta(mdir)
         for sub in sorted(p for p in mdir.iterdir() if p.is_dir()):
             cat = category_for_folder(sub.name)
             if cat is None:
@@ -176,10 +187,13 @@ def build_kit(out_dir: str | Path, tones_dir: str | Path | None = None,
                 x = limit_to_ceiling(x)
                 rel = add(cat, stem)
                 write_wav(root / rel, x, loop=is_loop)
+                meta = meta_map.get(f.name, {})
                 entries.append(KitEntry(rel.as_posix(), CATEGORIES[cat][0], "model",
-                                        lic_map.get(f.name, model_licence),
+                                        meta.get("licence", model_licence),
                                         round(len(x) / SAMPLE_RATE, 6),
-                                        1 if x.ndim == 1 else x.shape[1], str(f)))
+                                        1 if x.ndim == 1 else x.shape[1], str(f),
+                                        meta.get("desc", ""), meta.get("section", ""),
+                                        meta.get("variant", "")))
 
     if not entries:
         raise ValueError("kit is empty: pass --tones and/or --model")
@@ -188,10 +202,10 @@ def build_kit(out_dir: str | Path, tones_dir: str | Path | None = None,
     with (root / "manifest.csv").open("w", newline="") as fh:
         w = csv.writer(fh)
         w.writerow(["file", "category", "source", "licence", "seconds", "channels", "description",
-                    "origin"])
+                    "origin", "section", "variant"])
         for e in entries:
             w.writerow([e.file, e.category, e.source, e.licence, f"{e.seconds:.3f}", e.channels,
-                        e.desc, e.origin])
+                        e.desc, e.origin, e.section, e.variant])
     (root / "README.txt").write_text(_kit_readme(kit_name, entries, bpm))
     zips = zip_kit(root, out_dir, kit_name, zip_parts_mb)
     return {"root": str(root), "files": len(entries), "zips": [str(z) for z in zips],

@@ -106,3 +106,39 @@ def test_page_embed_and_files(tmp_path, tones_dir):
     assert "07_TestTones" in cats and "08_SpeakerTest" in cats
     src = data["categories"][0]["clips"][0]["src"]
     assert (root / src).exists()
+
+
+def test_model_sections_and_variants(tmp_path):
+    """Model manifest.csv may carry description/section/variant; the page groups by section and
+    marks LoRA vs base clips."""
+    m = tmp_path / "model"
+    (m / "pressure").mkdir(parents=True)
+    sr = 48000
+    t = np.arange(sr) / sr
+    tone = 0.5 * np.sin(2 * np.pi * 45 * t)
+    for name in ("Bass_Extreme_01", "Bass_Clean_01", "Bass_Extreme_01_BASE"):
+        sf.write(m / "pressure" / f"{name}.wav", tone, sr, subtype="PCM_24")
+    (m / "manifest.csv").write_text(
+        "file,licence,description,section,variant\n"
+        "Bass_Extreme_01.wav,L,reese bass,Extreme bass,LoRA bf_run1 step4000\n"
+        "Bass_Clean_01.wav,L,clean sub,Clean bass,LoRA bf_run1 step4000\n"
+        "Bass_Extreme_01_BASE.wav,L,reese bass,Extreme bass,BASE (no LoRA)\n")
+    build_kit(tmp_path / "k", model_dirs=[m], kit_name="S")
+    root = tmp_path / "k" / "S"
+    rows = {r["file"]: r for r in csv.DictReader((root / "manifest.csv").open())}
+    r = rows["04_Bass_Pressure/Bass_Extreme_01_BASE.wav"]
+    assert (r["section"], r["variant"], r["description"]) == ("Extreme bass", "BASE (no LoRA)", "reese bass")
+    build_page(root, tmp_path / "p.html", audio="files")
+    html = (tmp_path / "p.html").read_text()
+    data = json.loads(re.search(r"const DATA = (.*?);\n", html).group(1))
+    secs = {c["name"]: [x["variant"] for x in c["clips"]] for c in data["categories"]}
+    assert sorted(secs) == ["Clean bass", "Extreme bass"]
+    build_page(root, tmp_path / "o.html", audio="files", order=["Extreme bass"])
+    data = json.loads(re.search(r"const DATA = (.*?);\n", (tmp_path / "o.html").read_text()).group(1))
+    assert [c["name"] for c in data["categories"]] == ["Extreme bass", "Clean bass"]
+    assert sorted(secs["Extreme bass"]) == ["BASE (no LoRA)", "LoRA bf_run1 step4000"]
+    assert "badge" in html and "variant:" in html
+    ext = {x["name"]: x for c in data["categories"] for x in c["clips"]}
+    lora, base = ext["Bass_Extreme_01"], ext["Bass_Extreme_01_BASE"]
+    assert lora["pair"] == base["id"] and base["pair"] == lora["id"] and "pair" not in ext["Bass_Clean_01"]
+    assert "Copy grades" in html and "pairCard" in html
