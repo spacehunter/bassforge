@@ -210,3 +210,14 @@ What is weak (from the data, before Joe listens):
 - Pressure / extreme / powerful / clean bass are trained on 100 procedural notes; expect them to sound alike.
 Next round: drop or re-caption bass-less pads and risers in the dataset, add real recorded pressure-bass material,
 then retrain; pick the checkpoint from Joe's grades.
+
+### Joe's Batch01 grades (2026-12-07, `data/grades_batch01.csv`)
+
+LoRA vs base on the same prompt and seed: LoRA better 20, same 9, base better 6. LoRA keeps 58 of 124; base keeps
+23 of 43. Strong (mostly Keep): clean bass 12/12, extreme 9/12, pressure 8/12, powerful 7/12, bass sweeps 7/12
+(falling and tuned filter sweeps; every "riser" render rejected), low-frequency drones 7/9. Weak: deep house grooves
+0/11 keep, basslines 1/12 (Joe: "a lot of these basslines have drum beats with them"), atmospheric bass 0/8, sub
+hits 3/12 (one crackles: distortion baked into the render, the file peaks at -1.1 dBTP), drops 4/12.
+Cause of the bassline note: many FSL10K "bassline" loops contain drums. Fix for bf_run2: strip drums from bassline
+and atmos training loops (stem separation, e.g. Demucs, MIT) or drop the ones with percussion; drop the riser and
+rumble prompts; retrain and grade the loop sections again.
