@@ -25,8 +25,9 @@ SECTIONS = {
                  "deep house loop"],
                 ["sub-heavy, warm", "punchy, warm", "deep, dark", "groovy, warm", "funky, punchy", "minimal, dark"]),
     "basslines": ("loops", "Deep house basslines", 7.87, True,
-                  ["bassline loop, solo bass, {char}, mono, 4 bars, 122 BPM, key of {key}, deep house loop"],
-                  ["deep, warm", "sub-heavy, dark, dense", "punchy, groovy", "dub, deep", "analog, warm",
+                  # "sub-heavy" since Batch02: without it 3 of 12 bf_run2 basslines had no low end
+                  ["bassline loop, solo bass, sub-heavy, {char}, mono, 4 bars, 122 BPM, key of {key}, deep house loop"],
+                  ["deep, warm", "dark, dense", "punchy, groovy", "dub, deep", "analog, warm",
                    "acid, dark"]),
     "atmos": ("loops", "Atmospheric bass", 7.87, True,
               ["atmospheric pad with bass, {char}, 4 bars, 122 BPM, key of {key}, deep house loop"],

@@ -7,7 +7,7 @@ basslines, atmospheric loops without bass). Joe judges by ear.
   drum_kick    share of the 30-120 Hz energy that is percussive (kick drums; bass notes are harmonic)
   drum_onsets  onsets per second in the 2-12 kHz percussive band (a hi-hat pattern gives 2-8/s)
   low120       share of energy at 20-120 Hz (of everything above 15 Hz)
-  tempo        per-bar tempo drift: onset grid fitted per 2-bar half, BPM of each half
+  tempo        drift: lag (ms) that best aligns the onsets of bars 3-4 with bars 1-2, minus exactly 2 bars
 
 Usage: python -m bassforge.train.loopcheck <dir or wav> [...] [--json out.json]
 """
@@ -63,41 +63,41 @@ def drums_present(r):
     return r["drum_hf"] > DRUM_HF_MAX or r["drum_onsets"] > DRUM_ONSETS_MAX or r["drum_kick"] > DRUM_KICK_MAX
 
 
-def tempo_halves(x, sr, bpm=122.0):
-    """BPM of the first and second 2-bar halves (onset grid fit). Holds if both are within 0.5 %."""
+def tempo_drift_ms(x, sr, bpm=122.0, search_ms=80):
+    """Does the tempo hold over the loop? The onset pattern of bars 3-4 is aligned with bars 1-2: at a
+    steady 122 BPM the best lag is exactly 2 bars. Returns (drift in ms, correlation at that lag);
+    drift is None when the halves don't repeat enough to tell (correlation < 0.3)."""
     import librosa
-    out = []
-    n = len(x) // 2
-    for part in (x[:n], x[n:]):
-        m = part.mean(1).astype(np.float32)
-        env = librosa.onset.onset_strength(y=m, sr=sr, hop_length=64)
-        on = librosa.onset.onset_detect(onset_envelope=env, sr=sr, hop_length=64, units="time")
-        if len(on) < 6:
-            out.append(None)
-            continue
-        period = 60 / bpm
-        # best phase on the 122 grid, then least squares on the onsets near it
-        phases = np.linspace(0, period, 64, endpoint=False)
-        err = [np.abs(((on - p + period / 2) % period) - period / 2).mean() for p in phases]
-        ph = phases[int(np.argmin(err))]
-        k = np.round((on - ph) / period)
-        near = np.abs(on - (ph + k * period)) < 0.03
-        if near.sum() < 5 or len(np.unique(k[near])) < 4:
-            out.append(None)
-            continue
-        b, _ = np.polyfit(k[near], on[near], 1)
-        out.append(round(60 / b, 2))
-    return out
+    hop = 128
+    env = librosa.onset.onset_strength(y=x.mean(1).astype(np.float32), sr=sr, hop_length=hop)
+    two_bars = 8 * 60 / bpm * sr / hop
+    n = int(two_bars) - int(search_ms / 1000 * sr / hop) - 1
+    a = env[:n] - env[:n].mean()
+    best = (-2, 0)
+    for lag in range(int(two_bars) - int(search_ms / 1000 * sr / hop), int(two_bars) + int(search_ms / 1000 * sr / hop) + 1):
+        b = env[lag:lag + n]
+        if len(b) < n:
+            break
+        b = b - b.mean()
+        c = float((a * b).sum() / (np.sqrt((a ** 2).sum() * (b ** 2).sum()) + 1e-12))
+        if c > best[0]:
+            best = (c, lag)
+    c, lag = best
+    if c < 0.3:
+        return None, round(c, 2)
+    return round((lag - two_bars) * hop / sr * 1000, 1), round(c, 2)
+
+
+TEMPO_DRIFT_MAX_MS = 12  # one onset-frame step is 2.7 ms; 12 ms over 2 bars is 0.3 %
 
 
 def check_file(path):
     x, sr = sf.read(path, dtype="float32", always_2d=True)
     r = {"file": str(path), **measure(x, sr)}
-    r["tempo_halves"] = tempo_halves(x, sr)
+    r["tempo_drift_ms"], r["tempo_corr"] = tempo_drift_ms(x, sr)
     r["drums"] = drums_present(r)
     r["bass"] = r["low120"] >= LOW120_MIN
-    th = [t for t in r["tempo_halves"] if t]
-    r["tempo_holds"] = len(th) == 2 and all(abs(t / 122 - 1) < 0.005 for t in th)
+    r["tempo_holds"] = r["tempo_drift_ms"] is not None and abs(r["tempo_drift_ms"]) <= TEMPO_DRIFT_MAX_MS
     return r
 
 
@@ -114,7 +114,7 @@ def main():
     res = [check_file(p) for p in paths]
     for r in res:
         print(f"{Path(r['file']).name:<44} hf {r['drum_hf']:>6} kick {r['drum_kick']:.2f} on/s {r['drum_onsets']:>5} "
-              f"low120 {r['low120']:.2f} tempo {r['tempo_halves']} {'DRUMS' if r['drums'] else ''} "
+              f"low120 {r['low120']:.2f} drift {r['tempo_drift_ms']} ms {'DRUMS' if r['drums'] else ''} "
               f"{'' if r['bass'] else 'NO-BASS'}")
     if js:
         json.dump(res, open(js, "w"), indent=1)

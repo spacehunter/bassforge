@@ -1,6 +1,6 @@
 """Round-2 loop checks on a batch's post-processed loops, per section and model (new LoRA, previous
 LoRA, base): are the drums gone (Demucs drum-stem share + the 2-12 kHz transient measure), is
-there bass below 120 Hz, does the tempo hold (both 2-bar halves within 0.5 % of 122 BPM).
+there bass below 120 Hz, does the tempo hold (bars 3-4 line up with bars 1-2 at exactly 2 bars of 122 BPM, within 12 ms).
 
 Measurements only, not quality: Joe judges by ear.
 Usage: ~/bassforge-data/venv-demucs/bin/python -I scripts/train/check_loops.py <batch dir> [--device cpu]
@@ -46,7 +46,7 @@ def main():
             continue
         x, sr = sf.read(p, dtype="float32", always_2d=True)
         m = loopcheck.measure(x, sr)
-        m["tempo_halves"] = loopcheck.tempo_halves(x, sr)
+        m["tempo_drift_ms"], m["tempo_corr"] = loopcheck.tempo_drift_ms(x, sr)
         import soxr
         y = soxr.resample(x, sr, model.samplerate) if sr != model.samplerate else x
         if y.shape[1] == 1:
@@ -57,12 +57,12 @@ def main():
             s = apply_model(model, ((w - mu) / sd)[None].to(a.device), shifts=1, split=True, progress=False)[0]
         e = {n: float((s[i] ** 2).sum()) for i, n in enumerate(model.sources)}
         tot = sum(e.values()) + 1e-12
-        th = [t for t in m["tempo_halves"] if t]
         res.append({"file": r["file"], "section": r["section"], "variant": variant_of(Path(r["file"]).stem),
                     "drum_share": round(e["drums"] / tot, 3), "bass_share": round(e["bass"] / tot, 3), **m,
                     "no_drums": e["drums"] / tot < DRUM_SHARE_MAX,
                     "bass_below_120": m["low120"] >= loopcheck.LOW120_MIN,
-                    "tempo_holds": len(th) == 2 and all(abs(t / 122 - 1) < 0.005 for t in th)})
+                    "tempo_holds": m["tempo_drift_ms"] is not None
+                    and abs(m["tempo_drift_ms"]) <= loopcheck.TEMPO_DRIFT_MAX_MS})
     rej = json.load(open(b / "review" / "rejects.json")) if (b / "review" / "rejects.json").exists() else []
     for r in rej:  # rejected renders count against their model: e.g. no low end, no clear beat
         r["variant"] = "base" if r["variant"].startswith("BASE") else "run1" if " bf_run1 " in f" {r['variant']} " else "run2"

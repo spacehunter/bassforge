@@ -4,13 +4,13 @@
 # Usage: scripts/train/make_batch_abc.sh <new lora> <previous lora> <batch name> [prompts.jsonl]
 #   e.g. scripts/train/make_batch_abc.sh ~/bassforge-runs/bf_run2/lora_step4000.safetensors \
 #          ~/bassforge-runs/bf_run1/lora_step4000.safetensors Batch02 data/prompts_batch02.jsonl
-# Output (outside git): ~/bassforge-runs/batches/<batch>/{gen/{new,prev,base},model,review,kits,loopcheck.json,
-#   <batch>_grading.html}. The kit holds the new LoRA's clips only (plus the exact test tones).
+# Output (outside git): ~/bassforge-runs/batches/<batch>/{gen/{new,prev,base},model,review,kits,
+#   loopcheck_summary.json,<batch>_grading.html}. The kit holds the new LoRA's clips only.
 set -euo pipefail
 NEW=$1; PREV=$2; BATCH=$3; PROMPTS=${4:-data/prompts_batch02.jsonl}
 PY=${PY:-$HOME/novablaster-sfx/venv/bin/python}
 OUT=$HOME/bassforge-runs/batches/$BATCH
-TONES=${TONES:-$HOME/bassforge-runs/tones}
+DEMUCS_PY=${DEMUCS_PY:-$HOME/bassforge-data/venv-demucs/bin/python}
 PREV_RUN=$(basename "$(dirname "$PREV")")
 NEW_RUN=$(basename "$(dirname "$NEW")")
 mkdir -p "$OUT"
@@ -22,11 +22,12 @@ rm -rf "$OUT/model" "$OUT/review"
 $PY bassforge/train/postprocess.py "$OUT/gen/new" --out "$OUT/model" | tee "$OUT/postprocess_new.log"
 $PY bassforge/train/postprocess.py "$OUT/gen/new" "$OUT/gen/prev" "$OUT/gen/base" --prev-run "$PREV_RUN" \
     --out "$OUT/review" > "$OUT/postprocess_review.log"
-# automatic loop checks on every kept loop of all three models (drums, bass < 120 Hz, tempo)
-$PY -m bassforge.train.loopcheck "$OUT/review/loops" --json "$OUT/loopcheck.json" > "$OUT/loopcheck.log"
-[ -d "$TONES" ] || uv run bassforge tones --out "$TONES" -q
+# automatic loop checks on every kept loop of all three models: Demucs drum share, 2-12 kHz drum
+# transients, bass < 120 Hz, tempo per 2-bar half (GPU only when nothing else is training)
+$DEMUCS_PY -I scripts/train/check_loops.py "$OUT" --device "${CHECK_DEVICE:-cuda}" | tee "$OUT/loopcheck.log"
 rm -rf "$OUT/kits" "$OUT/review_kit"
-uv run bassforge kit --tones "$TONES" --model "$OUT/model" --out "$OUT/kits" --name "Bassforge_$BATCH" --split-mb 22
+# the kit holds the new LoRA's clips only (the exact test tones are in the earlier kits)
+uv run bassforge kit --model "$OUT/model" --out "$OUT/kits" --name "Bassforge_${BATCH}_${NEW_RUN}" --split-mb 22
 uv run bassforge kit --model "$OUT/review" --out "$OUT/review_kit" --name "${BATCH}_Review"
 uv run bassforge page "$OUT/review_kit/${BATCH}_Review" --audio embed \
     --title "Bassforge $BATCH: $NEW_RUN vs $PREV_RUN vs base" \

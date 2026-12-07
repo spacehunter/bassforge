@@ -261,3 +261,33 @@ author and licence of every parent; a mix of a CC-BY-4.0 drum loop and a CC0 bas
 **Run** `configs/bf_run2.json`: bf_run1 settings on `manifest_train_run2.jsonl` (1,490 clips); category weights
 grooves 1.4, basslines 1.4, atmos 1.0 (89 clips), sweeps 0.7; eval renders every 2,000 steps from
 `data/prompts_eval_run2.jsonl`.
+
+Trained 2026-12-06: 4,000 steps in 1 h 55 min (1.64 s/step, peak 4.5 GB, beside the Qwen vLLM server); loss EMA
+0.55 -> 0.52, flat as in run 1. Checkpoints `~/bassforge-runs/bf_run2/lora_step*.safetensors`; Batch02 uses step 4000
+(step 2000 was tried on the bassline/atmos prompts: fewer clips with low end, 14 kept of 24 vs 17).
+
+### Batch02: bf_run2 | bf_run1 | base (`scripts/train/make_batch_abc.sh`, `data/prompts_batch02.jsonl`)
+
+52 prompts (grooves, basslines, atmos 12 each; sub hits, drops 8 each), each rendered by all three models with the same
+seed. Bassline prompts carry "sub-heavy": without it 3 of 12 bf_run2 basslines had no low end; with it 1 of 12
+(the same prompt goes to all three models). bf_run2 kept 45 of 52 after the broken-clip checks; the kit
+(`Bassforge_Batch02_bf_run2`, 4 zip parts) holds only those.
+
+Automatic loop checks (`scripts/train/check_loops.py`; measurements, not quality). A prompt passes when its clip was
+kept and: basslines/atmos = Demucs drum stem < 5 % of the energy, >= 20 % of the energy below 120 Hz, and the tempo
+holds (bars 3-4 line up with bars 1-2 at exactly 2 bars of 122 BPM, within 12 ms); grooves = a bassline is there
+(Demucs bass stem > 10 %) and the tempo holds.
+
+| Section (12 prompts) | bf_run2 | bf_run1 | base | Note |
+|---|---|---|---|---|
+| Basslines | **9** | 3 | 5 | run1 basslines have drums (median drum share 24 %); run2 0 % |
+| Grooves | **10** | 0 | 8 | run1 grooves are drums only (drum share 100 %); run2 median 38 % drums, the rest bass and music |
+| Atmospheric bass | 1 | **4** | 1 | **not better**: 5 of 12 run2 renders have no low end, kept ones are thin (median 19 % below 120 Hz) |
+
+Every kept loop of every model measured 122.0 +- 0.1 BPM before the cut. Where bars 3-4 repeat bars 1-2 closely
+enough to measure, drift over 2 bars is at most 9 ms, except one run2 bassline (17.6 ms); 8 loops (2 run2 atmos,
+6 base) don't repeat enough to tell. Sub hits and drops have no loop checks: Joe's ear decides.
+
+Atmospheric bass is the open problem: only 46 of the 201 round-1 pads really have bass, and the 43 layered pads did not
+teach the model to put bass under a pad. Next step for it is not another LoRA round: build atmos loops in code by
+layering a kept bf_run2 bassline under a pad in the same key, or drop the category.
