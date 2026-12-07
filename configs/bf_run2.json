@@ -1,0 +1,12 @@
+{
+  "name": "bf_run2",
+  "manifest": "/home/nova/bassforge-data/manifest_train_run2.jsonl",
+  "prompts": "data/prompts_eval_run2.jsonl",
+  "rank": 32, "alpha": 32, "lr": 0.0001, "warmup": 100, "steps": 4000, "batch": 8,
+  "save_every": 500, "eval_every": 2000, "variants": 3, "pad_loss_weight": 0.2, "include": null, "seed": 1234,
+  "sample_by_pack": true,
+  "cat_weights": {
+    "deep_house_groove": 1.4, "bassline": 1.4, "atmos_bass": 1.0, "sub_hit": 0.8, "bass_oneshot": 0.6,
+    "bass_drop": 0.8, "bass_sweep": 0.7, "bass_pressure": 0.6
+  }
+}

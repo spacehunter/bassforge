@@ -58,6 +58,10 @@ dialog textarea{min-height:240px;font:12px ui-monospace,monospace}
 padding:8px 14px;border-radius:10px;font-size:14px;opacity:0;transition:opacity .2s;pointer-events:none}
 .toast.on{opacity:1}
 .pair .ab{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:6px}
+.pair.tri .ab{grid-template-columns:1fr}
+@media (min-width:700px){.pair.tri .ab{grid-template-columns:1fr 1fr 1fr}}
+.pair.tri .grade button{font-size:14px}
+.badge.r1{background:#2f3d2a;color:#d6f2c8}
 .pair .col{min-width:0;background:#13151b;border:1px solid var(--line);border-radius:10px;padding:8px}
 .pair .cname{font:600 12px/1.25 ui-monospace,SFMono-Regular,Menlo,monospace;word-break:break-all;margin:2px 0 4px}
 .pair audio{height:36px}
@@ -135,8 +139,8 @@ function progress() {
 }
 
 $("#title").textContent = DATA.title;
-const nPairs = all.filter(c => c.pair && !isBase(c)).length;
-$("#sub").textContent = `${all.length} clips · ${DATA.categories.length} categories` + (nPairs ? ` · ${nPairs} LoRA|Base A/B pairs` : "") +
+const nPairs = all.filter(c => c.group && c.group[0] === c.id).length;
+$("#sub").textContent = `${all.length} clips · ${DATA.categories.length} categories` + (nPairs ? ` · ${nPairs} same-prompt comparisons` : "") +
   ` · built ${DATA.created}` + (DATA.audio === "embed" ? " · MP3 previews (the kit has the 48 kHz/24-bit WAVs)" : "");
 
 const players = [];
@@ -190,7 +194,7 @@ function noteBox(clip) {
   note.addEventListener("input", () => { g.note = note.value; g.t = Date.now(); save(); });
   return note;
 }
-const badge = (clip) => clip.variant ? h("span", { class: "badge" + (isBase(clip) ? " base" : "") }, clip.variant) : "";
+const badge = (clip) => clip.variant ? h("span", { class: "badge" + (isBase(clip) ? " base" : /_R1(_|$)/.test(clip.name) ? " r1" : "") }, clip.variant) : "";
 const loopBox = (audios) => h("label", { class: "loop" },
   h("input", { type: "checkbox", onchange: (e) => audios.forEach(a => { a.loop = e.target.checked; }) }), "Loop");
 
@@ -207,28 +211,34 @@ function singleCard(clip) {
   return card;
 }
 
-// LoRA and base on the same prompt + seed, side by side, plus "which is better"
-function pairCard(lora, base) {
-  const card = h("div", { class: "card pair" });
-  card._files = [lora.file, base.file];
-  const g = grades[lora.file] || (grades[lora.file] = {});
+// Same prompt + seed from several models (newest LoRA, previous LoRA, base), plus "which is best".
+// Stacked on phones, side by side from 700 px.
+const shortVar = (c) => isBase(c) ? "Base" : ((c.variant || "").match(/bf_run\d+/) || ["LoRA"])[0];
+function pairCard(...group) {
+  const lead = group[0];
+  const card = h("div", { class: "card pair" + (group.length > 2 ? " tri" : "") });
+  card._files = group.map(c => c.file);
+  const g = grades[lead.file] || (grades[lead.file] = {});
   card.repaint = () => {
-    card.className = "card pair" + (g.pref ? " g-pref" : "");
+    card.className = "card pair" + (group.length > 2 ? " tri" : "") + (g.pref ? " g-pref" : "");
     card.querySelectorAll(".pref button").forEach(b => b.classList.toggle("on", b.dataset.p === g.pref));
   };
-  const cols = [lora, base].map(c => {
+  const cols = group.map(c => {
     const a = player(c);
     const ctl = controls(c, card, true);
     const col = h("div", { class: "col" }, badge(c), h("div", { class: "cname" }, c.name), a, ctl);
     col._a = a; col._ctl = ctl;
     return col;
   });
-  const pref = h("div", { class: "row pref" }, h("span", { class: "lbl" }, "Which is better?"),
-    ...[["lora", "LoRA"], ["same", "Same"], ["base", "Base"]].map(([v, t]) =>
+  const opts = group.map(c => [shortVar(c).toLowerCase(), shortVar(c)]);
+  opts.splice(group.length > 2 ? group.length : 1, 0, ["same", "Same"]);
+  const pref = h("div", { class: "row pref" }, h("span", { class: "lbl" }, group.length > 2 ? "Which is best?" : "Which is better?"),
+    ...opts.map(([v, t]) =>
       h("button", { type: "button", "data-p": v, onclick: () => { g.pref = g.pref === v ? undefined : v; g.t = Date.now(); save(); card.repaint(); } }, t)));
-  card.append(h("div", { class: "abhead" }, "A/B · same prompt and seed"), h("div", { class: "desc" }, lora.desc || ""),
-    h("div", { class: "meta" }, `${fmt(lora.seconds)} · ${lora.licence}`),
-    h("div", { class: "ab" }, ...cols), loopBox(cols.map(c => c._a)), pref, noteBox(lora));
+  card.append(h("div", { class: "abhead" }, (group.length > 2 ? "A/B/C" : "A/B") + " · same prompt and seed"),
+    h("div", { class: "desc" }, lead.desc || ""),
+    h("div", { class: "meta" }, `${fmt(lead.seconds)} · ${lead.licence}`),
+    h("div", { class: "ab" }, ...cols), loopBox(cols.map(c => c._a)), pref, noteBox(lead));
   cols.forEach(c => c._ctl._paint());
   card.repaint();
   return card;
@@ -239,9 +249,9 @@ for (const [ci, cat] of DATA.categories.entries()) {
   $("#nav").append(h("a", { href: "#" + id }, `${cat.name} (${cat.clips.length})`));
   const sec = h("section", {}, h("h2", { id }, cat.name + " ", h("small", {}, `${cat.clips.length}`)));
   for (const clip of cat.clips) {
-    if (clip.pair && byId[clip.pair]) {
-      if (isBase(clip)) continue;  // drawn inside its LoRA twin's card
-      sec.append(pairCard(clip, byId[clip.pair]));
+    if (clip.group && clip.group.every(id => byId[id])) {
+      if (clip.group[0] !== clip.id) continue;  // drawn inside the group's card
+      sec.append(pairCard(...clip.group.map(id => byId[id])));
     } else sec.append(singleCard(clip));
   }
   $("#main").append(sec);

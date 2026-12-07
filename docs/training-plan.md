@@ -221,3 +221,43 @@ hits 3/12 (one crackles: distortion baked into the render, the file peaks at -1.
 Cause of the bassline note: many FSL10K "bassline" loops contain drums. Fix for bf_run2: strip drums from bassline
 and atmos training loops (stem separation, e.g. Demucs, MIT) or drop the ones with percussion; drop the riser and
 rumble prompts; retrain and grade the loop sections again.
+
+## 9. bf_run2: loop data fixed (2026-12-06)
+
+Aimed at the loops (grooves 0/11, basslines 1/12, atmos 0/8 in Batch01). Everything else in the dataset is unchanged.
+
+**Stem split.** `scripts/dataset/separate_loops.py` ran Demucs 4.0.1 `htdemucs` (GPU, nothing else training;
+11 min) over the 1,294 bassline, atmos and groove clips: `~/bassforge-data/stems/<cat>/<id>/{drums,bass,other,vocals}.flac`.
+What it showed: 80 of the 422 "bassline" clips are drum loops (drum stem > 60 % of the energy) and about 90 more have
+some drums; only about a quarter of the atmos pads have a bass stem worth the name.
+
+**Licence of the Demucs weights.** The Demucs *code* is MIT. The pretrained weights have no stated licence: the
+maintainer's README says "The license of the weights is not clear: MusDB contains some data that were only usable
+for research purpose" and that the 6-source model "likely means CC-NC-BY". `htdemucs` (used here) was trained on
+MUSDB18-HQ + 800 Meta songs. The training clips keep the licence of their source (CC0 / CC-BY), but 159 of the
+1,490 round-2 clips contain audio that came out of the Demucs model (`"demucs": true` in
+`manifest_train_run2.jsonl`; `via` names Demucs in `data/manifest.csv`). If Joe wants zero exposure,
+`build_run2_loops.py --no-separated` rebuilds the set without any Demucs audio (those loops are dropped instead);
+Demucs is then only a meter. Open-Unmix and Spleeter were checked too: neither states a commercial licence for its weights.
+
+**New loop set** (`scripts/dataset/build_run2_loops.py`, decisions per clip in `~/bassforge-data/run2_loops_report.json`):
+
+| Category | Round 1 | Round 2 | How |
+|---|---|---|---|
+| bassline | 422 | 302 | 232 drum-free originals, 70 drums removed. Dropped: 80 drum loops, 13 drum bleed after removal, 2 kick residue, 25 no bass |
+| atmos_bass | 201 | 89 | 37 originals with bass, 9 drums removed, 43 bass-less pads layered with a drumless 122 BPM bassline in the same or relative key. Dropped: 81 no bass (no key or tempo to layer), 12 no key match, 11 drums, 8 bleed |
+| deep_house_groove | 671 | 321 | 122 BPM four-on-the-floor only (kick on >= 14 of 16 beats from sample 0). 313 drum loops mixed with a drumless bassline (each bassline twice at most), 8 originals that already have one. Dropped: 117 not 122 BPM, 232 not four-on-the-floor |
+
+Why grooves scored 0/11: the round-1 "grooves" were drum-only loops (300 WaivOps house drum renders + FSL10K drum
+loops at many tempos, captioned "drum groove, kick, closed hat ...") and the prompts asked for exactly that. A deep
+house groove for the Blackbox needs the kick on every beat and a bassline; round 2 trains and prompts that:
+`deep house groove, four-on-the-floor kick, bassline, <hats/claps>, <character>, 4 bars, 122 BPM, [key of X], deep house loop`.
+Basslines are captioned `bassline loop, solo bass, ...`. Riser and rumble prompts are gone from
+`kit_prompts.py` (the riser training clips stay; only the prompts that failed are dropped).
+
+Licence rows: one `bassforge_derived` row per derived clip in `data/manifest.csv` ("derived from <source> (<url>)",
+author and licence of every parent; a mix of a CC-BY-4.0 drum loop and a CC0 bassline is "CC-BY-4.0 + CC0-1.0").
+
+**Run** `configs/bf_run2.json`: bf_run1 settings on `manifest_train_run2.jsonl` (1,490 clips); category weights
+grooves 1.4, basslines 1.4, atmos 1.0 (89 clips), sweeps 0.7; eval renders every 2,000 steps from
+`data/prompts_eval_run2.jsonl`.

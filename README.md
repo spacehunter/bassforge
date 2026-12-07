@@ -164,8 +164,14 @@ checks only catch broken clips; they say nothing about quality.
 
 The kit model `manifest.csv` may carry `description`, `section` and `variant` columns: the grading
 page groups clips by section (Extreme / Clean / Powerful bass inside `04_Bass_Pressure`, for
-example) and marks each clip LoRA or BASE so the same prompt and seed can be A/B'd by ear. The
-Blackbox kit holds only LoRA clips plus the code test tones; base-model clips are on the grading page only.
+example) and marks each clip LoRA or BASE so the same prompt and seed can be A/B'd by ear. Clips that
+share a name apart from a `_R1` (previous LoRA run) or `_BASE` suffix become one card: run2 | run1 | base,
+stacked on a phone and side by side from 700 px, with "which is best". The
+Blackbox kit holds only the newest LoRA's clips plus the code test tones; other clips are on the grading page only.
+
+Three-way batch (round 2): `scripts/train/make_batch_abc.sh <new lora> <previous lora> <batch> [prompts]`,
+then `scripts/train/check_loops.py <batch dir>` for the automatic loop checks (Demucs drum share,
+2-12 kHz drum transients, bass below 120 Hz, tempo per 2-bar half).
 
 ## Layout
 
@@ -178,8 +184,8 @@ bassforge/
   kit/             categories.py, packer.py
   page/            builder.py, template.py
   train/           sfxlib.py, train_lora.py, generate.py, postprocess.py, kit_prompts.py,
-                   listen_proxy.py, plot_loss.py (Stable Audio Open LoRA)
-configs/           training run configs (bf_run1.json)
+                   listen_proxy.py, plot_loss.py, loopcheck.py (Stable Audio Open LoRA)
+configs/           training run configs (bf_run1.json, bf_run2.json)
 tests/             pytest suite
 scripts/           helper scripts (scripts/dataset/ belongs to the dataset task)
 ```

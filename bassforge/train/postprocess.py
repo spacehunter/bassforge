@@ -189,7 +189,7 @@ def process_oneshot(x):
     return apply_fades(y, 1.0, 20.0, sr=SR), None, {"trim_start_ms": round(start / SR * 1000, 1)}
 
 
-def clip_name(rec):
+def clip_name(rec, prev_run=None):
     base = SECTION_NAMES[rec["section"]]
     p = rec["prompt"]
     tag = ""
@@ -210,6 +210,8 @@ def clip_name(rec):
     parts.append(rec["id"].rsplit("_", 1)[1])
     if rec["variant"].startswith("BASE"):
         parts.append("BASE")
+    elif prev_run and f" {prev_run} " in f" {rec['variant']} ":
+        parts.append("R1")  # the previous LoRA run on the same prompt + seed
     return "_".join(parts)
 
 
@@ -219,6 +221,7 @@ def main():
     ap.add_argument("--out", required=True)
     ap.add_argument("--licence", default=LICENCE)
     ap.add_argument("--max-per-section", type=int, default=12)
+    ap.add_argument("--prev-run", help="LoRA run name whose clips get the _R1 suffix (three-way A/B/C pages)")
     a = ap.parse_args()
     out = Path(a.out).expanduser()
     out.mkdir(parents=True, exist_ok=True)
@@ -260,7 +263,7 @@ def main():
                 print(f"  REJECT {r['variant'][:4]} {r['id']:<14} {reason} {info}")
                 continue
             y = y * 10 ** ((-1.1 - true_peak_db(y)) / 20)
-            name = clip_name(r)
+            name = clip_name(r, a.prev_run)
             dst = out / r["folder"] / f"{name}.wav"
             write_wav(dst, y, SR, loop=r["loop"])
             kept[key] = kept.get(key, 0) + 1

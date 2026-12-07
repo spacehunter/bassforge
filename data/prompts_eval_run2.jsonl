@@ -1,0 +1,15 @@
+{"id": "grooves_01", "category": "grooves", "prompt": "deep house groove, four-on-the-floor kick, bassline, closed hat, clap, deep, dark, 4 bars, 122 BPM, key of D minor, deep house loop", "seconds": 7.87, "seed": 302893, "cfg": 7.0}
+{"id": "grooves_02", "category": "grooves", "prompt": "deep house groove, four-on-the-floor kick, bassline, closed hat, clap, funky, punchy, 4 bars, 122 BPM, key of E minor, deep house loop", "seconds": 7.87, "seed": 670709, "cfg": 7.0}
+{"id": "grooves_03", "category": "grooves", "prompt": "deep house groove, four-on-the-floor kick, bassline, open hat, clap, deep, dark, 4 bars, 122 BPM, deep house loop", "seconds": 7.87, "seed": 70138, "cfg": 7.0}
+{"id": "basslines_01", "category": "basslines", "prompt": "bassline loop, solo bass, punchy, groovy, mono, 4 bars, 122 BPM, key of F minor, deep house loop", "seconds": 7.87, "seed": 121732, "cfg": 7.0}
+{"id": "basslines_02", "category": "basslines", "prompt": "bassline loop, solo bass, sub-heavy, dark, dense, mono, 4 bars, 122 BPM, key of G minor, deep house loop", "seconds": 7.87, "seed": 564067, "cfg": 7.0}
+{"id": "basslines_03", "category": "basslines", "prompt": "bassline loop, solo bass, deep, warm, mono, 4 bars, 122 BPM, key of A minor, deep house loop", "seconds": 7.87, "seed": 639661, "cfg": 7.0}
+{"id": "atmos_01", "category": "atmos", "prompt": "atmospheric pad with bass, chords, warm, groovy, 4 bars, 122 BPM, key of C minor, deep house loop", "seconds": 7.87, "seed": 700219, "cfg": 7.0}
+{"id": "atmos_02", "category": "atmos", "prompt": "atmospheric pad with bass, dark, deep, wide stereo, 4 bars, 122 BPM, key of G minor, deep house loop", "seconds": 7.87, "seed": 264187, "cfg": 7.0}
+{"id": "atmos_03", "category": "atmos", "prompt": "atmospheric pad with bass, organ, deep, 4 bars, 122 BPM, key of E minor, deep house loop", "seconds": 7.87, "seed": 283821, "cfg": 7.0}
+{"id": "subhits_01", "category": "subhits", "prompt": "808 bass hit, sub bass, tuned, powerful, boom, sub-heavy, tuned to C2, bass one-shot", "seconds": 2.5, "seed": 557153, "cfg": 7.0}
+{"id": "subhits_02", "category": "subhits", "prompt": "sub bass hit, sub hit, deep, low frequency, powerful, boom, tuned to E1, bass one-shot", "seconds": 2.5, "seed": 573336, "cfg": 7.0}
+{"id": "subhits_03", "category": "subhits", "prompt": "sub bass hit, sub hit, deep, low frequency, clean, long tail, tuned to G1, bass one-shot", "seconds": 2.5, "seed": 858005, "cfg": 7.0}
+{"id": "drops_01", "category": "drops", "prompt": "bass drop, sub drop, falling pitch, deep, impact, clean sub, dark, bass fx", "seconds": 4.0, "seed": 98504, "cfg": 7.0}
+{"id": "drops_02", "category": "drops", "prompt": "bass drop, sub drop, falling pitch, deep, impact, gritty, sub-heavy, bass fx", "seconds": 4.0, "seed": 738391, "cfg": 7.0}
+{"id": "drops_03", "category": "drops", "prompt": "bass drop, sub drop, falling pitch, deep, clean sub, dark, sustained, bass fx", "seconds": 4.0, "seed": 201860, "cfg": 7.0}

@@ -142,3 +142,32 @@ def test_model_sections_and_variants(tmp_path):
     lora, base = ext["Bass_Extreme_01"], ext["Bass_Extreme_01_BASE"]
     assert lora["pair"] == base["id"] and base["pair"] == lora["id"] and "pair" not in ext["Bass_Clean_01"]
     assert "Copy grades" in html and "pairCard" in html
+
+
+def test_three_way_groups(tmp_path):
+    """bf_run2 | bf_run1 (_R1) | base (_BASE) on the same prompt form one ordered group; a loop's
+    kit name (_122bpm_4bar after the suffix) still groups, and a lone clip stays single."""
+    m = tmp_path / "model"
+    (m / "loops").mkdir(parents=True)
+    sr = 48000
+    n = loop_length(4, 122)
+    t = np.arange(n) / sr
+    loop = 0.4 * np.sin(2 * np.pi * 55 * t)
+    names = {"DH_Bassline_Dm_01_BASE": "BASE (no LoRA)", "DH_Bassline_Dm_01": "LoRA bf_run2 step4000",
+             "DH_Bassline_Dm_01_R1": "LoRA bf_run1 step4000", "DH_Bassline_Dm_02": "LoRA bf_run2 step4000"}
+    lines = ["file,licence,description,section,variant"]
+    for name, var in names.items():
+        sf.write(m / "loops" / f"{name}.wav", np.c_[loop, loop], sr, subtype="PCM_24")
+        lines.append(f"{name}.wav,L,bassline loop,Deep house basslines,{var}")
+    (m / "manifest.csv").write_text("\n".join(lines) + "\n")
+    build_kit(tmp_path / "k", model_dirs=[m], kit_name="T")
+    build_page(tmp_path / "k" / "T", tmp_path / "p.html", audio="files")
+    html = (tmp_path / "p.html").read_text()
+    data = json.loads(re.search(r"const DATA = (.*?);\n", html).group(1))
+    clips = {x["name"]: x for c in data["categories"] for x in c["clips"]}
+    lead = clips["DH_Bassline_Dm_01_122bpm_4bar"]
+    order = [next(c["name"] for c in clips.values() if c["id"] == i) for i in lead["group"]]
+    assert order == ["DH_Bassline_Dm_01_122bpm_4bar", "DH_Bassline_Dm_01_R1_122bpm_4bar",
+                     "DH_Bassline_Dm_01_BASE_122bpm_4bar"]
+    assert "group" not in clips["DH_Bassline_Dm_02_122bpm_4bar"]
+    assert "Which is best?" in html and "pair" not in lead

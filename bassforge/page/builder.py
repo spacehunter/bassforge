@@ -24,6 +24,12 @@ from pathlib import Path
 from .template import PAGE_TEMPLATE
 
 MP3_KBPS = 128
+VARIANT_SUFFIX = re.compile(r"_(BASE|R1)(?=_|$)")
+
+
+def _variant_rank(c: dict) -> int:
+    m = VARIANT_SUFFIX.search(c["name"])
+    return {None: 0, "R1": 1, "BASE": 2}[m.group(1) if m else None]
 
 
 def _load_clips(src: Path) -> tuple[Path, list[dict]]:
@@ -84,15 +90,23 @@ def build_page(src: str | Path, out_html: str | Path, title: str | None = None,
             import os
             c["src"] = Path(os.path.relpath(base / c["file"], out_html.parent)).as_posix()
 
-    # A/B pairs: a BASE clip and the LoRA clip of the same name (minus "_BASE") in one section
+    # A/B(/C) groups: the same prompt and seed rendered by several models. Twins share a name
+    # minus a variant suffix: "_BASE" (base model) or "_R1" (the previous LoRA run).
+    # Order in a group: the newest LoRA (no suffix), then _R1, then _BASE.
     twins: dict[tuple[str, str], list[dict]] = {}
     for c in clips:
-        twins.setdefault((c["category"], re.sub(r"_BASE(?=_|$)", "", c["name"])), []).append(c)
+        twins.setdefault((c["category"], VARIANT_SUFFIX.sub("", c["name"])), []).append(c)
     for group in twins.values():
-        base = [c for c in group if c.get("variant", "").lower().startswith("base")]
-        other = [c for c in group if c not in base]
-        if len(base) == 1 and len(other) == 1:
-            base[0]["pair"], other[0]["pair"] = other[0]["id"], base[0]["id"]
+        if len(group) < 2 or len({c.get("variant", "") for c in group}) < len(group):
+            continue
+        group.sort(key=_variant_rank)
+        if _variant_rank(group[0]) != 0:
+            continue  # no newest-LoRA clip left (rejected): nothing to compare it with
+        ids = [c["id"] for c in group]
+        for c in group:
+            c["group"] = ids
+        if len(group) == 2:  # kept for older pages/tests: two-way pairs also carry "pair"
+            group[0]["pair"], group[1]["pair"] = ids[1], ids[0]
 
     cats: dict[str, list[dict]] = {}
     for c in clips:
